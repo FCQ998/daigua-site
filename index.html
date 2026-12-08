@@ -646,8 +646,13 @@ function renderQQ(){
       + '<div style="font-size:11.5px;color:#9fb0c4;margin-top:1px;">' + (hostExpire(h).forever ? "永久" : fmtDate(hostExpire(h).ts)) + ' · ' + esc(nodeName(h.node)) + '</div></div>'
       + st + '</div>'
       + '<div style="display:flex;gap:8px;margin-top:11px;">'
-      + '<button class="btn ghost" style="flex:1;margin:0;padding:9px 0;font-size:12.5px;" onclick="qqToggle(' + i + ')">' + (h.status === "disabled" ? "启用挂机" : "暂停挂机") + '</button>'
-      + '<button class="btn" style="flex:1;margin:0;padding:9px 0;font-size:12.5px;" onclick="qqDetail(' + i + ')">查看详情</button>'
+      + '<button class="btn" style="flex:1;margin:0;padding:10px 0;font-size:12.8px;" onclick="qqDaigua(' + i + ')">代挂管理</button>'
+      + '<button class="btn ghost" style="flex:1;margin:0;padding:10px 0;font-size:12.8px;" onclick="qqCloud(' + i + ')">云端管理</button>'
+      + '</div>'
+      + '<div style="display:flex;gap:12px;justify-content:center;margin-top:9px;font-size:11.5px;color:#8a7f6c;">'
+      + '<span onclick="qqToggle(' + i + ')" style="cursor:pointer;">' + (h.status === "disabled" ? "启用挂机" : "暂停挂机") + '</span>'
+      + '<span style="color:#e2d8c4;">|</span>'
+      + '<span onclick="qqDetail(' + i + ')" style="cursor:pointer;">查看详情</span>'
       + '</div></div>';
   });
   box.innerHTML = html;
@@ -678,6 +683,55 @@ function qqDetail(i){
     + '<div class="res-row"><span>到期状态</span><b><span class="pill ' + st.cls + '">' + st.txt + '</span></b></div>'
     + '</div>'
     );
+}
+/* 代挂管理 */
+function qqDaigua(i){
+  var h = qqHosts()[i]; if(!h) return;
+  var live = h.status === "running" && (Date.now() - Number(h.lastBeat || 0) < 180000);
+  var st = hostState(h);
+  showDlg("🛡️ 代挂管理 · " + esc(h.qq),
+    '<div class="res-card">'
+    + '<div class="res-row"><span>服务类型</span><b>' + esc(h.type || "QQ代挂") + '</b></div>'
+    + '<div class="res-row"><span>挂机设备</span><b>' + esc(h.dev || "手机（安卓）") + '</b></div>'
+    + '<div class="res-row"><span>所在节点</span><b>' + esc(nodeName(h.node)) + '</b></div>'
+    + '<div class="res-row"><span>节点负载</span><b>' + nodeLoad(h.node) + '/' + (nodeOf(h.node) ? nodeOf(h.node).cap : "—") + '</b></div>'
+    + '<div class="res-row"><span>挂机状态</span><b>' + (live ? "在线挂机中" : (h.status === "disabled" ? "已停用" : "离线等待重登")) + '</b></div>'
+    + '<div class="res-row"><span>到期状态</span><b><span class="pill ' + st.cls + '">' + st.txt + '</span></b></div>'
+    + '</div>'
+    + '<button class="btn" style="margin-top:12px;" onclick="qqRealloc(' + i + ')">重新分配节点</button>'
+    + '<button class="btn ghost" style="margin-top:9px;" onclick="qqToggle(' + i + ')">' + (h.status === "disabled" ? "启用挂机" : "暂停挂机") + '</button>');
+}
+function qqRealloc(i){
+  var h = qqHosts()[i]; if(!h) return;
+  var nid = allocNode();
+  if(!nid){ alert("没有可用节点"); return; }
+  if(h.demo){ h.node = nid; renderAll(); closeDlg(); return; }
+  mutate(function(dd){
+    var t = dd.hosts.filter(function(x){ return String(x.code) === String(h.code); })[0];
+    if(!t) return { err: "记录不存在" };
+    t.node = nid; return { ok: true };
+  }).then(function(){ closeDlg(); }).catch(function(e){ alert("失败：" + e.message); });
+}
+
+/* 云端管理 */
+function qqCloud(i){
+  var h = qqHosts()[i]; if(!h) return;
+  var on = h.cloud !== false;
+  showDlg("☁️ 云端管理 · " + esc(h.qq),
+    '<div class="res-card">'
+    + '<div class="res-row"><span>云端状态</span><b><span class="pill ' + (on ? "ok" : "bad") + '">' + (on ? "已开启" : "已关闭") + '</span></b></div>'
+    + '<div class="res-row"><span>云机设备</span><b>' + esc(h.dev || "手机（安卓）") + '</b></div>'
+    + '<div class="res-row"><span>云端节点</span><b>' + esc(nodeName(h.node)) + '</b></div>'
+    + '<div class="res-row"><span>云端时长</span><b>' + (hostExpire(h).forever ? "永久" : "跟随卡密到期") + '</b></div>'
+    + '<div class="res-row"><span>在线时长</span><b>' + (on ? "持续在线" : "已停止") + '</b></div>'
+    + '</div>'
+    + '<div class="tip" style="margin-top:10px;">开启云端后，账号在云机上保持登录，关掉本地手机也不掉线。</div>'
+    + '<button class="btn ' + (on ? "ghost" : "") + '" style="margin-top:12px;" onclick="qqCloudToggle(' + i + ')">' + (on ? "关闭云端" : "开启云端") + '</button>');
+}
+function qqCloudToggle(i){
+  var h = qqHosts()[i]; if(!h) return;
+  h.cloud = (h.cloud === false);
+  renderAll(); qqCloud(i);
 }
 function zanTip(name){
   showDlg("⚡ " + name,
