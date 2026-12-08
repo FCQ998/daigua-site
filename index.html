@@ -39,6 +39,17 @@
   .bal b{font-size:17px;font-weight:800;margin-left:8px;letter-spacing:.5px;}
   .bal em{font-style:normal;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.22);
     padding:5px 10px;border-radius:999px;}
+  /* 云端功能开关 */
+  .fn-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:2px;}
+  .fn-row{display:flex;align-items:center;justify-content:space-between;gap:6px;
+    background:#fffaf0;border:1px solid #eee0c8;border-radius:11px;padding:7px 9px;}
+  .fn-row span{font-size:11.5px;color:#3c342a;white-space:nowrap;}
+  .sw{position:relative;flex-shrink:0;width:30px;height:17px;border-radius:999px;background:#dfd5c2;
+    cursor:pointer;transition:background .18s;}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;
+    background:#fff;transition:left .18s;box-shadow:0 1px 3px rgba(0,0,0,.18);}
+  .sw.on{background:#1f8cff;}
+  .sw.on::after{left:15px;}
   .view > *{flex-shrink:0;}
   .pg-card h3{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
   .tip{font-size:12px;color:var(--muted);line-height:1.7;}
@@ -651,7 +662,7 @@ function renderQQ(){
       + '</div>'
       + '<div style="display:flex;gap:8px;margin-top:8px;">'
       + '<button class="btn ghost" style="flex:1;margin:0;padding:9px 0;font-size:12.3px;background:#f3f8ff;border-color:#cfe3fb;color:#1a7ad6;" onclick="qqDaigua(' + i + ')">QQ代挂</button>'
-      + '<button class="btn ghost" style="flex:1;margin:0;padding:9px 0;font-size:12.3px;background:#f3f8ff;border-color:#cfe3fb;color:#1a7ad6;" onclick="qqCloud(' + i + ')">云端大挂</button>'
+      + '<button class="btn ghost" style="flex:1;margin:0;padding:9px 0;font-size:12.3px;background:#f3f8ff;border-color:#cfe3fb;color:#1a7ad6;" onclick="qqCloud(' + i + ')">云端代挂</button>'
       + '</div></div>';
   });
   box.innerHTML = html;
@@ -713,19 +724,28 @@ function qqRealloc(i){
 }
 
 /* 云端管理 */
+var CLOUD_FNS = ["群发功能","代发功能","预存功能","伪造聊天","秒赞秒评","续火功能","问答功能","备注功能",
+"头衔功能","打卡功能","循环功能","抢米功能","自动处理","艾特处理","定时功能","防撤功能","闪照破解","点赞功能",
+"提示功能","被戳处理","基础群管","召唤功能","刷屏检测","针对系统","入群验证","个人助手","自动说说","运行状态",
+"字符功能","回应表情","怼人功能","广告杀手","发言统计","黑白名单","主人控制","菜单美化","捡漏功能","自身撤回",
+"抢米设置","清屏功能"];
 function qqCloud(i){
   var h = qqHosts()[i]; if(!h) return;
-  var on = h.cloud !== false;
-  showDlg("☁️ 云端管理 · " + esc(h.qq),
-    '<div class="res-card">'
-    + '<div class="res-row"><span>云端状态</span><b><span class="pill ' + (on ? "ok" : "bad") + '">' + (on ? "已开启" : "已关闭") + '</span></b></div>'
-    + '<div class="res-row"><span>云机设备</span><b>' + esc(h.dev || "手机（安卓）") + '</b></div>'
-    + '<div class="res-row"><span>云端节点</span><b>' + esc(nodeName(h.node)) + '</b></div>'
-    + '<div class="res-row"><span>云端时长</span><b>' + (hostExpire(h).forever ? "永久" : "跟随卡密到期") + '</b></div>'
-    + '<div class="res-row"><span>在线时长</span><b>' + (on ? "持续在线" : "已停止") + '</b></div>'
-    + '</div>'
-    + '<div class="tip" style="margin-top:10px;">开启云端后，账号在云机上保持登录，关掉本地手机也不掉线。</div>'
-    + '<button class="btn ' + (on ? "ghost" : "") + '" style="margin-top:12px;" onclick="qqCloudToggle(' + i + ')">' + (on ? "关闭云端" : "开启云端") + '</button>');
+  if(!h.fn) h.fn = {};
+  var rows = CLOUD_FNS.map(function(n){
+    var on = !!h.fn[n];
+    return '<div class="fn-row"><span>' + n + '</span>'
+      + '<i class="sw ' + (on ? "on" : "") + '" data-qq="' + esc(h.qq) + '" data-fn="' + n + '" onclick="fnToggle(this)"></i></div>';
+  }).join("");
+  showDlg("☁️ 云端代挂 · " + esc(h.qq), '<div class="fn-grid">' + rows + '</div>'
+    + '<div class="tip" style="margin-top:10px;">开关即时生效，云端代挂运行时会按这里的设置执行。</div>');
+}
+function fnToggle(elm){
+  elm.classList.toggle("on");
+  var qq = elm.getAttribute("data-qq"), name = elm.getAttribute("data-fn");
+  var list = qqHosts();
+  var h = list.filter(function(x){ return String(x.qq) === String(qq); })[0];
+  if(h){ if(!h.fn) h.fn = {}; h.fn[name] = elm.classList.contains("on"); }
 }
 function qqCloudToggle(i){
   var h = qqHosts()[i]; if(!h) return;
