@@ -379,6 +379,8 @@ function fmtDate(ts){ if(!ts) return "-"; var d = new Date(ts);
   return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
 
 var data = null, ADM = false, DIRTY = false;
+/* 演示模式：开启后任意 QQ/卡密都能添加成功，数据只存本机不写云端 */
+var DEMO = true, DEMO_HOSTS = [];
 
 function sbHeaders(extra){
   var h = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
@@ -418,6 +420,7 @@ function mergeKeys(fresh){
 function boot(){
   cloudPull().then(function(d){
     if(d){ data = d; } else { data = defaultData(); }
+    DEMO = (data.demo === undefined ? true : !!data.demo);
     normalize();
     renderAll();
   }).catch(function(){
@@ -494,7 +497,7 @@ function renderHome(){
     if(data.avatar){ av.innerHTML = '<img src="' + esc(data.avatar) + '" alt="头像">'; }
     else { av.textContent = data.avatarEmoji || "🐧"; }
   }
-  var hosts = data.hosts || [];
+  var hosts = (data.hosts || []).concat(DEMO_HOSTS);
   var online = hosts.filter(function(h){ return h.status === "running" && (Date.now() - Number(h.lastBeat || 0) < 180000); }).length;
   var orders = data.orders || [];
   var money = orders.filter(function(o){ return o.status === "done"; }).reduce(function(a, o){ return a + Number(o.price || 0); }, 0);
@@ -523,7 +526,7 @@ function renderPlans(){
 function renderMe(){
   el("meQQ").textContent = data.qq || "未设置";
   el("meNotice").textContent = data.notice || "暂无说明";
-  var hosts = data.hosts || [];
+  var hosts = (data.hosts || []).concat(DEMO_HOSTS);
   var now = Date.now();
   var online = hosts.filter(function(h){ return h.status === "running" && (now - Number(h.lastBeat || 0) < 180000); }).length;
   var nodesOk = (data.nodes || []).filter(function(n){ return n.status === "ok"; }).length;
@@ -582,6 +585,7 @@ function openActivate(){
   showDlg("🐧 添加 QQ",
     '<div class="lbl">你的 QQ 号</div><input class="inp" id="acQQ" placeholder="填要托管挂机的 QQ 号" inputmode="numeric">'
   + '<div class="lbl">卡密</div><input class="inp" id="acCode" placeholder="粘贴购买的卡密" autocomplete="off">'
+  + '<div class="tip" style="margin-top:2px;">演示版：号码和卡密随便填都能添加成功</div>'
   + '<div class="msg" id="acMsg"></div>'
   + '<button class="btn" onclick="doActivate()">添加并开始挂机</button>');
 }
@@ -589,6 +593,29 @@ function doActivate(){
   var code = (el("acCode").value || "").trim().toUpperCase();
   var qq = (el("acQQ").value || "").trim();
   var msg = el("acMsg");
+  if(DEMO){
+    if(!qq){ msg.textContent = "填一下 QQ 号"; return; }
+    var now0 = Date.now();
+    var dplan = (data && data.plans && data.plans[4]) || null;
+    var dhost = {
+      code: (code || ("DEMO" + now0)), qq: qq,
+      plan: dplan ? dplan.id : "forever", planName: (dplan ? dplan.name : "永久卡") + " · 演示",
+      days: 0, startAt: now0, soldAt: now0, expireAt: 0,
+      status: "running", lastBeat: now0, note: "", node: (data && data.nodes && data.nodes[0]) ? data.nodes[0].id : "n1", demo: true
+    };
+    DEMO_HOSTS.push(dhost);
+    renderAll();
+    showDlg("✅ 添加成功",
+      '<div class="res-card">'
+      + '<div class="res-row"><span>托管账号</span><b>' + esc(qq) + '</b></div>'
+      + '<div class="res-row"><span>套餐</span><b>' + esc(dhost.planName) + '</b></div>'
+      + '<div class="res-row"><span>到期时间</span><b>永久</b></div>'
+      + '<div class="res-row"><span>所在节点</span><b>' + esc(nodeName(dhost.node)) + '</b></div>'
+      + '<div class="res-row"><span>挂机状态</span><b>在线挂机中</b></div>'
+      + '</div><div class="tip" style="margin-top:10px;">演示模式：任意 QQ 号与卡密都能添加成功，可在「我的托管」查看。</div>'
+      + '<button class="btn mint" style="margin-top:12px;" onclick="openHost()">查看我的托管</button>');
+    return;
+  }
   if(!code){ msg.textContent = "先填卡密"; return; }
   if(!/^\d{5,12}$/.test(qq)){ msg.textContent = "QQ 号要 5-12 位数字"; return; }
   msg.textContent = "激活中…";
@@ -642,7 +669,7 @@ function doHostQuery(){
   msg.textContent = "查询中…";
   cloudPull().then(function(fresh){
     mergeKeys(fresh);
-    var list = data.hosts || [];
+    var list = (data.hosts || []).concat(DEMO_HOSTS);
     var byCode = list.filter(function(h){ return String(h.code).toUpperCase() === k; });
     var byQQ = /^\d{5,12}$/.test(k) ? list.filter(function(h){ return h.qq === k; }) : [];
     var hit = byCode.length ? byCode : byQQ;
@@ -790,13 +817,17 @@ function admSettings(b){
   + '<div class="lbl">头像 / LOGO 图片链接（留空显示 🐧）</div><input class="inp" id="setAvatar" value="' + esc(data.avatar || "") + '">'
   + '<div class="lbl">客服 QQ</div><input class="inp" id="setQQ" value="' + esc(data.qq || "") + '">'
   + '<div class="lbl">公告 / 说明（换行会保留）</div><textarea class="inp" id="setNotice">' + esc(data.notice || "") + '</textarea>'
+  + '<div class="lbl">运行模式</div><select class="inp" id="setDemo">'
+  + '<option value="1"' + (DEMO ? " selected" : "") + '>演示模式（号码和卡密随便填都能添加）</option>'
+  + '<option value="0"' + (DEMO ? "" : " selected") + '>真实模式（必须用卡密池里的卡密）</option>'
+  + '</select>'
   + '<button class="btn" onclick="saveSettings()">保存设置</button></div>';
 }
 function saveSettings(){
   data.title = el("setTitle").value.trim() || "课本代挂";
   data.subtitle = el("setSub").value.trim();
   data.badge = el("setBadge").value.trim();
-  data.banner = el("setBanner").value.trim();
+  if(el("setDemo")){ DEMO = el("setDemo").value === "1"; data.demo = DEMO; }
   if(el("setAvatar")) data.avatar = el("setAvatar").value.trim();
   data.qq = el("setQQ").value.trim();
   data.notice = el("setNotice").value;
