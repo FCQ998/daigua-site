@@ -646,13 +646,12 @@ function renderQQ(){
       + '<div style="font-size:11.5px;color:#9fb0c4;margin-top:1px;">' + (hostExpire(h).forever ? "永久" : fmtDate(hostExpire(h).ts)) + ' · ' + esc(nodeName(h.node)) + '</div></div>'
       + st + '</div>'
       + '<div style="display:flex;gap:8px;margin-top:11px;">'
-      + '<button class="btn" style="flex:1;margin:0;padding:10px 0;font-size:12.8px;" onclick="qqDaigua(' + i + ')">代挂管理</button>'
-      + '<button class="btn ghost" style="flex:1;margin:0;padding:10px 0;font-size:12.8px;" onclick="qqCloud(' + i + ')">云端管理</button>'
+      + '<button class="btn ghost" style="flex:1;margin:0;padding:10px 0;font-size:12.8px;" onclick="qqToggle(' + i + ')">' + (h.status === "disabled" ? "启用挂机" : "暂停挂机") + '</button>'
+      + '<button class="btn" style="flex:1;margin:0;padding:10px 0;font-size:12.8px;" onclick="qqDetail(' + i + ')">查看详情</button>'
       + '</div>'
-      + '<div style="display:flex;gap:12px;justify-content:center;margin-top:9px;font-size:11.5px;color:#8a7f6c;">'
-      + '<span onclick="qqToggle(' + i + ')" style="cursor:pointer;">' + (h.status === "disabled" ? "启用挂机" : "暂停挂机") + '</span>'
-      + '<span style="color:#e2d8c4;">|</span>'
-      + '<span onclick="qqDetail(' + i + ')" style="cursor:pointer;">查看详情</span>'
+      + '<div style="display:flex;gap:8px;margin-top:8px;">'
+      + '<button class="btn ghost" style="flex:1;margin:0;padding:9px 0;font-size:12.3px;background:#f3f8ff;border-color:#cfe3fb;color:#1a7ad6;" onclick="qqDaigua(' + i + ')">QQ代挂</button>'
+      + '<button class="btn ghost" style="flex:1;margin:0;padding:9px 0;font-size:12.3px;background:#f3f8ff;border-color:#cfe3fb;color:#1a7ad6;" onclick="qqCloud(' + i + ')">云端大挂</button>'
       + '</div></div>';
   });
   box.innerHTML = html;
@@ -843,8 +842,7 @@ function doActivate(){
       + '<div class="res-row"><span>到期时间</span><b>永久</b></div>'
       + '<div class="res-row"><span>所在节点</span><b>' + esc(nodeName(dhost.node)) + '</b></div>'
       + '<div class="res-row"><span>挂机状态</span><b>在线挂机中</b></div>'
-      + '</div><div class="tip" style="margin-top:10px;">演示模式：任意 QQ 号与卡密都能添加成功，可在「我的托管」查看。</div>'
-      + '<button class="btn mint" style="margin-top:12px;" onclick="openHost()">查看我的托管</button>');
+      + '</div><div class="tip" style="margin-top:10px;">演示模式：任意 QQ 号与卡密都能添加成功，添加后可在底部「QQ」里管理。</div>');
     return;
   }
   if(!code){ msg.textContent = "先填卡密"; return; }
@@ -879,7 +877,7 @@ function doActivate(){
         + '<div class="res-row"><span>到期时间</span><b>' + (days > 0 ? fmtDate(now + days * DAY) : "永久") + '</b></div>'
         + '<div class="res-row"><span>状态</span><b>等待挂机端接管</b></div>'
         + '</div><div class="tip" style="margin-top:10px;">客户端会在 1-3 分钟内自动上线，可在「我的托管」查看状态。</div>'
-        + '<button class="btn mint" style="margin-top:12px;" onclick="openHost()">查看我的托管</button>'
+        + '<div class="tip" style="margin-top:10px;">已写入你的账号列表，可点底部「QQ」查看。</div>'
         + (exist.length ? '<div class="tip" style="margin-top:8px;color:#c76a00;">提示：这个 QQ 名下还有 ' + exist.length + ' 条托管记录</div>' : ''));
       renderAll();
     });
