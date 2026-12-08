@@ -384,7 +384,7 @@ function defaultData(){
 }
 function normalize(){
   data.pay = data.pay || {}; data.pay.qrImgs = data.pay.qrImgs || [];
-  ["plans","cards","orders","hosts"].forEach(function(k){ if(!Array.isArray(data[k])) data[k] = []; });
+  ["plans","cards","orders","hosts","nodes"].forEach(function(k){ if(!Array.isArray(data[k])) data[k] = []; });
   data.admPwd = data.admPwd || "13140";
 }
 
@@ -397,6 +397,31 @@ function hostExpire(h){
   if(days <= 0) return { ts: 0, forever: true };
   return { ts: Number(h.startAt || Date.now()) + days * DAY, forever: false };
 }
+function nodeOf(id){ return (data.nodes || []).filter(function(n){ return n.id === id; })[0]; }
+function nodeName(id){
+  var n = nodeOf(id);
+  if(!n) return "未分配";
+  return n.name + (n.region ? "（" + n.region + "）" : "");
+}
+function nodeLoad(id){
+  return (data.hosts || []).filter(function(h){ return h.node === id && hostState(h).cls !== "bad"; }).length;
+}
+function nodeOnline(id){
+  var now = Date.now();
+  return (data.hosts || []).filter(function(h){
+    return h.node === id && h.status === "running" && (now - Number(h.lastBeat || 0) < 180000);
+  }).length;
+}
+function allocNode(){
+  var cands = (data.nodes || []).filter(function(n){ return n.status !== "off" && Number(n.cap || 0) > 0; });
+  var best = null, bestLoad = 1e9;
+  cands.forEach(function(n){
+    var l = nodeLoad(n.id);
+    if(l < Number(n.cap) && l < bestLoad){ best = n; bestLoad = l; }
+  });
+  return best ? best.id : "";
+}
+
 function hostState(h){
   var e = hostExpire(h);
   if(h.status === "disabled") return { txt: "已停用", cls: "bad", left: "—" };
@@ -497,8 +522,11 @@ function doActivate(){
     var host = {
       code: code, qq: qq, plan: card.plan, planName: plan ? plan.name : "卡密",
       days: days, startAt: now, soldAt: now, expireAt: days > 0 ? now + days * DAY : 0,
-      status: "running", lastBeat: 0, note: ""
+      status: "running", lastBeat: 0, note: "", node: allocNode()
     };
+    if(!host.node && (data.nodes || []).length){
+      msg.textContent = "所有节点都满了，联系客服加节点后再激活"; return;
+    }
     data.hosts.push(host);
     card.sold = true; card.account = qq; card.soldAt = now;
     var exist = (data.hosts || []).filter(function(h){ return h.qq === qq && h !== host; });
@@ -549,6 +577,7 @@ function doHostQuery(){
       + '<div class="res-row"><span>开始时间</span><b>' + fmtDate(h.startAt) + '</b></div>'
       + '<div class="res-row"><span>到期时间</span><b>' + (e.forever ? "永久" : fmtDate(e.ts)) + '</b></div>'
       + '<div class="res-row"><span>剩余</span><b>' + st.left + '</b></div>'
+      + '<div class="res-row"><span>所在节点</span><b>' + esc(nodeName(h.node)) + '</b></div>'
       + '<div class="res-row"><span>挂机状态</span><b>' + (live ? "在线挂机中" : (h.status === "disabled" ? "已停用" : "离线（等待重登）")) + '</b></div>'
       + '<div class="res-row"><span>到期状态</span><b><span class="pill ' + st.cls + '">' + st.txt + '</span></b></div>'
       + '</div>'
@@ -645,7 +674,8 @@ var ADM_MENU = [
   { id:"A4", ic:"📦", t:"订单", d:"确认收款 · 自动发卡 · 取消" },
   { id:"A5", ic:"🛡️", t:"托管台账", d:"到期 · 续费 · 改期 · 停用" },
   { id:"A6", ic:"💳", t:"收款码", d:"上传二维码 · 开关付款" },
-  { id:"A7", ic:"🔐", t:"密码", d:"管理密码 · 客户密码" }
+  { id:"A7", ic:"🖧", t:"节点管理", d:"地区 · 容量 · 在线数 · 状态" },
+  { id:"A8", ic:"🔐", t:"密码", d:"管理密码 · 客户密码" }
 ];
 function renderAdminShell(){
   var box = el("admMenu"); if(!box) return;
@@ -666,7 +696,7 @@ function admOpen(id){
   el("admPage").style.display = "flex";
   el("admPageTitle").textContent = m.t;
   var body = el("admBody"); body.innerHTML = "";
-  ({ A1: admSettings, A2: admPlans, A3: admCards, A4: admOrders, A5: admHosts, A6: admPay, A7: admPwd })[id](body);
+  ({ A1: admSettings, A2: admPlans, A3: admCards, A4: admOrders, A5: admHosts, A6: admPay, A7: admNodes, A8: admPwd })[id](body);
   el("admPage").scrollTop = 0;
 }
 function admBack(){ el("admPage").style.display = "none"; renderAdminShell(); }
@@ -807,7 +837,8 @@ function approveOrder(i){
     var days = Number(free.days || (plan ? plan.days : 30));
     var now = Date.now();
     data.hosts.push({ code: free.code, qq: o.qq, plan: o.plan, planName: o.planName || (plan ? plan.name : ""),
-      days: days, startAt: now, soldAt: now, expireAt: days > 0 ? now + days * DAY : 0, status: "running", lastBeat: 0, note: "" });
+      days: days, startAt: now, soldAt: now, expireAt: days > 0 ? now + days * DAY : 0,
+      status: "running", lastBeat: 0, note: "", node: allocNode() });
     o.status = "done"; o.card = free.code;
     pushAndTo("已发卡：" + free.code, function(){ admOpen("A4"); });
   });
@@ -833,7 +864,7 @@ function admHosts(b){
     var st = hostState(h), e = hostExpire(h);
     var online = h.status === "running" && (Date.now() - Number(h.lastBeat || 0) < 180000);
     html += '<div class="list-item"><div class="li-top"><b>' + esc(h.qq) + '</b><span class="pill ' + st.cls + '">' + st.txt + '</span></div>'
-      + '<div class="li-meta">' + esc(h.planName || planName(h.plan)) + ' · 到期 ' + (e.forever ? "永久" : fmtDate(e.ts)) + ' · 剩 ' + st.left
+      + '<div class="li-meta">' + esc(h.planName || planName(h.plan)) + ' · ' + esc(nodeName(h.node)) + ' · 到期 ' + (e.forever ? "永久" : fmtDate(e.ts)) + ' · 剩 ' + st.left
       + '<br>' + (online ? "🟢 在线挂机" : "⚪ 离线/未接管") + ' · 卡密 ' + esc(h.code) + '</div>'
       + '<div class="li-btns"><button class="mini" onclick="hRenew(\'' + esc(h.code) + '\')">续费</button>'
       + '<button class="mini" onclick="hSetExp(\'' + esc(h.code) + '\')">改到期</button>'
@@ -912,6 +943,71 @@ function savePay(){
   pushAndTo("收款设置已保存");
 }
 
+function admNodes(b){
+  var nodes = data.nodes || [];
+  var capSum = nodes.reduce(function(a, n){ return a + Number(n.cap || 0); }, 0);
+  var useSum = nodes.reduce(function(a, n){ return a + nodeLoad(n.id); }, 0);
+  var onSum = nodes.reduce(function(a, n){ return a + nodeOnline(n.id); }, 0);
+  b.innerHTML = '<div class="pg-card"><h3>节点总览</h3>'
+  + '<div class="tip">共 ' + nodes.length + ' 个节点 · 总容量 ' + capSum + ' · 已占用 ' + useSum + ' · 在线 ' + onSum + '</div>'
+  + '<div class="tip" style="margin-top:6px;">新客户激活时会自动分到负载最低的节点；停用/维护中的节点不再接新号。</div>'
+  + '<button class="btn mint" style="margin-top:10px;" onclick="nodeEdit(-1)">＋ 添加节点</button></div>'
+  + '<div class="pg-card"><h3>节点列表</h3><div id="nodeList"></div></div>';
+  var box = el("nodeList");
+  if(!nodes.length){ box.innerHTML = '<div class="empty">还没有节点，先添加一个</div>'; return; }
+  var html = "";
+  nodes.forEach(function(n, i){
+    var load = nodeLoad(n.id), on = nodeOnline(n.id);
+    var st = n.status === "off" ? '<span class="pill bad">已停用</span>'
+      : (n.status === "maint" ? '<span class="pill warn">维护中</span>' : '<span class="pill ok">正常</span>');
+    var full = Number(load) >= Number(n.cap || 0);
+    html += '<div class="list-item"><div class="li-top"><b>' + esc(n.name) + '</b>' + st + '</div>'
+      + '<div class="li-meta">' + esc(n.region || "未填地区") + ' · 容量 ' + load + '/' + Number(n.cap || 0) + (full ? "（已满）" : "")
+      + ' · 在线 ' + on + '</div>'
+      + '<div class="li-btns"><button class="mini" onclick="nodeEdit(' + i + ')">编辑</button>'
+      + '<button class="mini" onclick="nodeToggle(' + i + ')">' + (n.status === "off" ? "启用" : (n.status === "maint" ? "恢复正常" : "维护")) + '</button>'
+      + '<button class="mini danger" onclick="nodeDel(' + i + ')">删除</button></div></div>';
+  });
+  box.innerHTML = html;
+}
+function nodeEdit(i){
+  var n = i >= 0 ? data.nodes[i] : { name:"", region:"", cap:30, status:"ok" };
+  showDlg(i >= 0 ? "编辑节点" : "添加节点",
+    '<div class="lbl">节点名称（如 华东 1 号）</div><input class="inp" id="ndName" value="' + esc(n.name) + '">'
+  + '<div class="lbl">地区/线路（如 上海 BGP）</div><input class="inp" id="ndRegion" value="' + esc(n.region || "") + '">'
+  + '<div class="lbl">最多能挂多少号</div><input class="inp" id="ndCap" inputmode="numeric" value="' + esc(n.cap) + '">'
+  + '<div class="lbl">状态</div><select class="inp" id="ndStatus">'
+  + '<option value="ok"' + (n.status === "ok" ? " selected" : "") + '>正常接号</option>'
+  + '<option value="maint"' + (n.status === "maint" ? " selected" : "") + '>维护中（不接新号）</option>'
+  + '<option value="off"' + (n.status === "off" ? " selected" : "") + '>已停用</option></select>'
+  + '<div class="msg" id="ndMsg"></div>'
+  + '<button class="btn" onclick="nodeSave(' + i + ')">保存</button>');
+}
+function nodeSave(i){
+  var name = el("ndName").value.trim();
+  var cap = parseInt(el("ndCap").value, 10);
+  if(!name){ el("ndMsg").textContent = "填节点名称"; return; }
+  if(isNaN(cap) || cap <= 0){ el("ndMsg").textContent = "容量填正整数"; return; }
+  var obj = { id: i >= 0 ? data.nodes[i].id : "n" + Date.now().toString(36),
+    name: name, region: el("ndRegion").value.trim(), cap: cap, status: el("ndStatus").value };
+  if(i >= 0) data.nodes[i] = obj; else data.nodes.push(obj);
+  closeDlg();
+  pushAndTo("节点已保存", function(){ admOpen("A7"); });
+}
+function nodeToggle(i){
+  var n = data.nodes[i];
+  n.status = n.status === "off" ? "ok" : (n.status === "maint" ? "ok" : "maint");
+  pushAndTo("状态已切换", function(){ admOpen("A7"); });
+}
+function nodeDel(i){
+  var n = data.nodes[i];
+  var used = (data.hosts || []).filter(function(h){ return h.node === n.id; }).length;
+  if(!confirm("删除节点「" + n.name + "」？" + (used ? "该节点下还有 " + used + " 个托管号，删掉后它们会变成未分配节点" : ""))) return;
+  data.nodes.splice(i, 1);
+  (data.hosts || []).forEach(function(h){ if(h.node === n.id) h.node = ""; });
+  pushAndTo("节点已删除", function(){ admOpen("A7"); });
+}
+
 function admPwd(b){
   b.innerHTML = '<div class="pg-card"><h3>管理密码</h3>'
   + '<div class="lbl">新管理密码</div><input class="inp" id="np1" type="password" placeholder="留空不改">'
@@ -928,7 +1024,7 @@ function savePwd(){
     data.admPwd = a;
   }
   if(u) data.userPwd = u;
-  pushAndTo("密码已保存", function(){ admOpen("A7"); });
+  pushAndTo("密码已保存", function(){ admOpen("A8"); });
 }
 
 /* ================= 保存 ================= */
