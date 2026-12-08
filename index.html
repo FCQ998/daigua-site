@@ -203,7 +203,10 @@
   .num:last-child{border-right:0;}
   .num b{font-size:20px;font-weight:800;display:block;line-height:1.1;}
   .num span{font-size:10.5px;opacity:.86;}
-  .grid-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#fff;
+  .seg{display:flex;gap:8px;flex-wrap:wrap;}
+.seg button{flex:1;min-width:96px;padding:9px 6px;border-radius:12px;border:1px solid #cfe3fb;background:#f5faff;color:#2b6cb0;font-size:12.5px;font-weight:700;font-family:inherit;}
+.seg button.on{background:#1f8cff;border-color:#1f8cff;color:#fff;box-shadow:0 6px 14px rgba(31,140,255,.28);}
+.grid-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#fff;
     border:1px solid #e3edfb;border-radius:20px;padding:15px 8px 12px;
     box-shadow:0 8px 22px rgba(30,110,200,.09);}
   .gi{display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;border-radius:14px;
@@ -487,7 +490,7 @@ function nodeOf(id){ return (data.nodes || []).filter(function(n){ return n.id =
 function nodeName(id){
   var n = nodeOf(id);
   if(!n) return "未分配";
-  return n.name + (n.region ? "（" + n.region + "）" : "");
+  return n.region || n.name;
 }
 function nodeLoad(id){
   return (data.hosts || []).filter(function(h){ return h.node === id && hostState(h).cls !== "bad"; }).length;
@@ -618,7 +621,8 @@ function renderQQ(){
       + '<div style="display:flex;align-items:center;gap:10px;">'
       + '<div style="width:38px;height:38px;border-radius:12px;background:#eaf4ff;display:flex;align-items:center;justify-content:center;font-size:19px;">🐧</div>'
       + '<div style="flex:1;min-width:0;"><div style="font-size:14.5px;font-weight:800;color:#152238;">' + esc(h.qq) + '</div>'
-      + '<div style="font-size:11.5px;color:#7b8ca3;margin-top:2px;">' + esc(h.planName || "卡密") + ' · ' + (hostExpire(h).forever ? "永久" : fmtDate(hostExpire(h).ts)) + '</div></div>'
+      + '<div style="font-size:11.5px;color:#7b8ca3;margin-top:2px;">' + esc(h.type || "QQ代挂") + ' · ' + esc(h.dev || "手机") + ' · ' + esc(h.planName || "卡密") + '</div>'
+      + '<div style="font-size:11.5px;color:#9fb0c4;margin-top:1px;">' + (hostExpire(h).forever ? "永久" : fmtDate(hostExpire(h).ts)) + ' · ' + esc(nodeName(h.node)) + '</div></div>'
       + st + '</div>'
       + '<div style="display:flex;gap:8px;margin-top:11px;">'
       + '<button class="btn ghost" style="flex:1;margin:0;padding:9px 0;font-size:12.5px;" onclick="qqToggle(' + i + ')">' + (h.status === "disabled" ? "启用挂机" : "暂停挂机") + '</button>'
@@ -644,13 +648,15 @@ function qqDetail(i){
     '<div class="res-card">'
     + '<div class="res-row"><span>QQ 号</span><b>' + esc(h.qq) + '</b></div>'
     + '<div class="res-row"><span>卡密</span><b style="font-size:12px;">' + esc(h.code) + '</b></div>'
+    + '<div class="res-row"><span>服务类型</span><b>' + esc(h.type || "QQ代挂") + '</b></div>'
+    + '<div class="res-row"><span>设备</span><b>' + esc(h.dev || "手机") + '</b></div>'
     + '<div class="res-row"><span>套餐</span><b>' + esc(h.planName || planName(h.plan)) + '</b></div>'
     + '<div class="res-row"><span>到期时间</span><b>' + (e.forever ? "永久" : fmtDate(e.ts)) + '</b></div>'
     + '<div class="res-row"><span>所在节点</span><b>' + esc(nodeName(h.node)) + '</b></div>'
     + '<div class="res-row"><span>挂机状态</span><b>' + (live ? "在线挂机中" : (h.status === "disabled" ? "已停用" : "离线（等待重登）")) + '</b></div>'
     + '<div class="res-row"><span>到期状态</span><b><span class="pill ' + st.cls + '">' + st.txt + '</span></b></div>'
     + '</div>'
-    + '<button class="btn ghost" style="margin-top:12px;" onclick="closeDlg()">关闭</button>');
+    );
 }
 function zanTip(name){
   showDlg("⚡ " + name,
@@ -683,13 +689,38 @@ function showDlg(title, html){
 }
 function closeDlg(){ el("dlgMask").classList.remove("show"); }
 
-/* ================= 激活卡密 ================= */
+/* ================= 添加 QQ ================= */
+var AC_TYPE = "QQ代挂", DEVICES = ["手机（安卓）","手机（iOS）","iPad","手表","电脑","人工手搓"];
+function acDevVal(){ var e = el("acDev"); return e ? e.value : "手机（安卓）"; }
+function acNodeId(){
+  var e = el("acNode"); var v = e ? e.value : "";
+  if(v) return v;
+  return allocNode() || ((data && data.nodes && data.nodes[0]) ? data.nodes[0].id : "n1");
+}
+function acSetType(t){
+  AC_TYPE = t;
+  [].forEach.call(el("acType").querySelectorAll("button"), function(b){
+    b.className = (b.getAttribute("data-t") === t) ? "on" : "";
+  });
+}
 function openActivate(){
+  AC_TYPE = "QQ代挂";
+  var nodes = (data && data.nodes) || [];
+  var nodeOpts = '<option value="">自动分配（按负载）</option>'
+    + nodes.filter(function(n){ return n.status !== "off"; })
+        .map(function(n){ return '<option value="' + n.id + '">' + esc(n.region || n.name) + '</option>'; }).join("");
+  var devOpts = DEVICES.map(function(d){ return '<option value="' + d + '">' + d + '</option>'; }).join("");
+  var types = ["QQ代挂","QQ云端","QQ代挂+云端"].map(function(t){
+    return '<button type="button" data-t="' + t + '" class="' + (t === AC_TYPE ? "on" : "") + '" onclick="acSetType(\'' + t + '\')">' + t + '</button>';
+  }).join("");
   showDlg("🐧 添加 QQ",
     '<div class="lbl">你的 QQ 号</div><input class="inp" id="acQQ" placeholder="填要托管挂机的 QQ 号" inputmode="numeric">'
-  + '<div class="lbl">卡密</div><input class="inp" id="acCode" placeholder="粘贴购买的卡密" autocomplete="off">'
-  + '<div class="tip" style="margin-top:2px;">演示版：号码和卡密随便填都能添加成功</div>'
+  + '<div class="lbl">卡密（通用卡密 12345 = 永久）</div><input class="inp" id="acCode" placeholder="粘贴购买的卡密，或填 12345" autocomplete="off">'
+  + '<div class="lbl">服务类型</div><div class="seg" id="acType">' + types + '</div>'
+  + '<div class="lbl">设备类型</div><select class="inp" id="acDev">' + devOpts + '</select>'
+  + '<div class="lbl">挂机节点（中国 31 个省份）</div><select class="inp" id="acNode">' + nodeOpts + '</select>'
   + '<div class="msg" id="acMsg"></div>'
+  + '<div class="tip" style="margin-top:2px;">演示版：号码和卡密随便填都能添加成功</div>'
   + '<button class="btn" onclick="doActivate()">添加并开始挂机</button>');
 }
 function doActivate(){
@@ -702,15 +733,18 @@ function doActivate(){
     var dplan = (data && data.plans && data.plans[4]) || null;
     var dhost = {
       code: (code || ("DEMO" + now0)), qq: qq,
-      plan: dplan ? dplan.id : "forever", planName: (dplan ? dplan.name : "永久卡") + " · 演示",
+      plan: "forever", planName: (code === "12345" ? "永久卡 · 通用" : "永久卡 · 演示"),
       days: 0, startAt: now0, soldAt: now0, expireAt: 0,
-      status: "running", lastBeat: now0, note: "", node: (data && data.nodes && data.nodes[0]) ? data.nodes[0].id : "n1", demo: true
+      status: "running", lastBeat: now0, note: "", node: acNodeId(), demo: true,
+      type: AC_TYPE || "QQ代挂", dev: acDevVal()
     };
     DEMO_HOSTS.push(dhost);
     renderAll();
     showDlg("✅ 添加成功",
       '<div class="res-card">'
       + '<div class="res-row"><span>托管账号</span><b>' + esc(qq) + '</b></div>'
+      + '<div class="res-row"><span>服务类型</span><b>' + esc(dhost.type) + '</b></div>'
+      + '<div class="res-row"><span>设备</span><b>' + esc(dhost.dev) + '</b></div>'
       + '<div class="res-row"><span>套餐</span><b>' + esc(dhost.planName) + '</b></div>'
       + '<div class="res-row"><span>到期时间</span><b>永久</b></div>'
       + '<div class="res-row"><span>所在节点</span><b>' + esc(nodeName(dhost.node)) + '</b></div>'
@@ -784,7 +818,9 @@ function doHostQuery(){
       '<div class="res-card">'
       + '<div class="res-row"><span>托管 QQ</span><b>' + esc(h.qq) + '</b></div>'
       + '<div class="res-row"><span>卡密</span><b style="font-size:12px;">' + esc(h.code) + '</b></div>'
-      + '<div class="res-row"><span>套餐</span><b>' + esc(h.planName || planName(h.plan)) + '</b></div>'
+      + '<div class="res-row"><span>服务类型</span><b>' + esc(h.type || "QQ代挂") + '</b></div>'
+    + '<div class="res-row"><span>设备</span><b>' + esc(h.dev || "手机") + '</b></div>'
+    + '<div class="res-row"><span>套餐</span><b>' + esc(h.planName || planName(h.plan)) + '</b></div>'
       + '<div class="res-row"><span>开始时间</span><b>' + fmtDate(h.startAt) + '</b></div>'
       + '<div class="res-row"><span>到期时间</span><b>' + (e.forever ? "永久" : fmtDate(e.ts)) + '</b></div>'
       + '<div class="res-row"><span>剩余</span><b>' + st.left + '</b></div>'
