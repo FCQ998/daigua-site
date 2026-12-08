@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>云豆代挂</title>
+<title>课本代挂</title>
 <style>
   :root{
     --bg:#eff6ff; --card:#ffffff; --line:#dbe9fb; --text:#152238; --muted:#7b8ca3;
@@ -190,13 +190,13 @@
     box-shadow:0 16px 34px rgba(26,127,224,.30);}
   .hero::after{content:"";position:absolute;right:-40px;top:-52px;width:150px;height:150px;border-radius:50%;
     background:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,255,255,0) 70%);}
-  .hero .hrow{display:flex;align-items:center;gap:12px;position:relative;z-index:1;}
+  .hero .hrow{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;position:relative;z-index:1;}
   .hero .av{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.2);
     display:flex;align-items:center;justify-content:center;font-size:27px;
     border:2px solid rgba(255,255,255,.55);overflow:hidden;flex-shrink:0;}
   .hero .av img{width:100%;height:100%;object-fit:cover;}
   .hero .nm{font-size:16.5px;font-weight:800;letter-spacing:.3px;}
-  .hero .sub{font-size:11.5px;opacity:.92;margin-top:4px;display:flex;align-items:center;gap:6px;}
+  .hero .sub{font-size:11.5px;opacity:.92;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:6px;}
   .dot{width:7px;height:7px;border-radius:50%;background:#2ee07d;display:inline-block;box-shadow:0 0 7px #2ee07d;}
   .nums{display:flex;margin-top:13px;background:rgba(255,255,255,.16);border-radius:16px;padding:11px 4px;position:relative;z-index:1;}
   .num{flex:1;text-align:center;border-right:1px solid rgba(255,255,255,.18);}
@@ -223,7 +223,7 @@
   <div class="topbar">
     <div class="brand">
       <div class="logo">☁</div>
-      <div><h1 id="topTitle">云豆代挂</h1><small id="topSub">QQ 等级挂机 · 全天在线</small></div>
+      <div><h1 id="topTitle">课本代挂</h1><small id="topSub">QQ 等级挂机 · 全天在线</small></div>
     </div>
     <button class="switch" id="switchBtn">后台</button>
   </div>
@@ -233,8 +233,8 @@
     <div class="hero">
       <div class="hrow">
         <div class="av" id="heroAv">🐧</div>
-        <div style="flex:1;min-width:0;">
-          <div class="nm" id="heroName">云豆代挂</div>
+        <div style="min-width:0;text-align:center;">
+          <div class="nm" id="heroName">课本代挂</div>
           <div class="sub"><span class="dot"></span><span id="heroSub">全天在线 · 掉线自动重登</span></div>
         </div>
       </div>
@@ -248,7 +248,7 @@
 
     <div class="grid-nav">
       <div class="gi" onclick="setTab('plan')"><div class="gic">🛒</div><span>购买套餐</span></div>
-      <div class="gi" onclick="openActivate()"><div class="gic">🎫</div><span>激活卡密</span></div>
+      <div class="gi" onclick="openActivate()"><div class="gic">🐧</div><span>添加QQ</span></div>
       <div class="gi" onclick="openHost()"><div class="gic">🛡️</div><span>我的托管</span></div>
       <div class="gi" onclick="openOrder()"><div class="gic">📦</div><span>订单查询</span></div>
       <div class="gi" onclick="openNotice()"><div class="gic">📄</div><span>公告规则</span></div>
@@ -284,7 +284,7 @@
       <img id="planBannerImg" style="display:none;border-radius:20px;height:120px;" alt="套餐图">
     </div>
     <div id="planList" style="display:flex;flex-direction:column;gap:9px;"></div>
-    <button class="btn ghost" onclick="openActivate()">🎫 已有卡密？直接激活</button>
+    <button class="btn ghost" onclick="openActivate()">🐧 添加 QQ 开始挂机</button>
   </div>
 
   <!-- 我的 -->
@@ -293,7 +293,7 @@
       <div class="mh-top">
         <div class="mh-av" id="meAvatar">🐧</div>
         <div style="flex:1;min-width:0;">
-          <div class="mh-name"><span id="meName">云豆代挂用户</span><span class="mh-tag" id="meTag">访客</span></div>
+          <div class="mh-name"><span id="meName">课本代挂用户</span><span class="mh-tag" id="meTag">访客</span></div>
           <div class="mh-sub" id="meSub">查托管 / 订单 / 激活，都在下面</div>
         </div>
       </div>
@@ -308,7 +308,7 @@
     <div class="pg-card" style="padding:6px 14px;">
       <div class="me-row" onclick="openHost()"><span class="ic">🛡️</span><span class="tx">我的托管</span><span class="st">查到期 ›</span></div>
       <div class="me-row" onclick="openOrder()"><span class="ic">📦</span><span class="tx">我的订单</span><span class="st">查发货 ›</span></div>
-      <div class="me-row" onclick="openActivate()"><span class="ic">🎫</span><span class="tx">激活卡密</span><span class="st">去激活 ›</span></div>
+      <div class="me-row" onclick="openActivate()"><span class="ic">🐧</span><span class="tx">添加QQ</span><span class="st">去添加 ›</span></div>
       <div class="me-row" onclick="openNotice()"><span class="ic">📄</span><span class="tx">公告与规则</span><span class="st">查看 ›</span></div>
       <div class="me-row" onclick="copyQQ()"><span class="ic">💬</span><span class="tx">客服 QQ</span><span class="st" id="meQQ">100555554</span></div>
     </div>
@@ -426,7 +426,7 @@ function boot(){
   });
 }
 function defaultData(){
-  return { title:"云豆代挂", subtitle:"QQ 等级挂机 · 全天在线", badge:"稳定版", banner:"", qq:"100555554",
+  return { title:"课本代挂", subtitle:"QQ 等级挂机 · 全天在线", badge:"稳定版", banner:"", qq:"100555554",
     notice:"购买后激活卡密即可开始挂机。", theme:{bg:"#fbf6ec",card:"#ffffff",accent:"#c08a3e"},
     pay:{on:false,qrImgs:[],tip:""}, plans:[], cards:[], orders:[], hosts:[], admPwd:"13140", userPwd:"123456" };
 }
@@ -485,9 +485,9 @@ function renderAll(){
   renderHome(); renderPlans(); renderMe();
 }
 function renderHome(){
-  el("topTitle").textContent = data.title || "云豆代挂";
+  el("topTitle").textContent = data.title || "课本代挂";
   el("topSub").textContent = data.subtitle || "";
-  el("heroName").textContent = data.title || "云豆代挂";
+  el("heroName").textContent = data.title || "课本代挂";
   el("heroSub").textContent = data.subtitle || "全天在线 · 掉线自动重登";
   var av = el("heroAv");
   if(av){
@@ -579,11 +579,11 @@ function closeDlg(){ el("dlgMask").classList.remove("show"); }
 
 /* ================= 激活卡密 ================= */
 function openActivate(){
-  showDlg("🎫 激活卡密",
-    '<div class="lbl">卡密</div><input class="inp" id="acCode" placeholder="粘贴卡密" autocomplete="off">'
-  + '<div class="lbl">要挂的 QQ 号</div><input class="inp" id="acQQ" placeholder="10 位以内 QQ 号" inputmode="numeric">'
+  showDlg("🐧 添加 QQ",
+    '<div class="lbl">你的 QQ 号</div><input class="inp" id="acQQ" placeholder="填要托管挂机的 QQ 号" inputmode="numeric">'
+  + '<div class="lbl">卡密</div><input class="inp" id="acCode" placeholder="粘贴购买的卡密" autocomplete="off">'
   + '<div class="msg" id="acMsg"></div>'
-  + '<button class="btn" onclick="doActivate()">立即激活</button>');
+  + '<button class="btn" onclick="doActivate()">添加并开始挂机</button>');
 }
 function doActivate(){
   var code = (el("acCode").value || "").trim().toUpperCase();
@@ -793,7 +793,7 @@ function admSettings(b){
   + '<button class="btn" onclick="saveSettings()">保存设置</button></div>';
 }
 function saveSettings(){
-  data.title = el("setTitle").value.trim() || "云豆代挂";
+  data.title = el("setTitle").value.trim() || "课本代挂";
   data.subtitle = el("setSub").value.trim();
   data.badge = el("setBadge").value.trim();
   data.banner = el("setBanner").value.trim();
