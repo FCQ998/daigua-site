@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>云豆代挂</title>
+<style>
+  :root{
+    --bg:#fbf6ec; --card:#ffffff; --line:#efe4cf; --text:#2f2a22; --muted:#8d8271;
+    --accent:#c08a3e; --accent-2:#a06f28; --mint:#3ec9a7; --radius:20px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0;}
+  body{font-family:"PingFang SC","HarmonyOS Sans","Microsoft YaHei",system-ui,sans-serif;
+    background:linear-gradient(170deg,#fdfaf3,#fbf3e6 45%,#f7f0ff 100%);color:var(--text);
+    display:flex;justify-content:center;padding:10px;}
+  .phone{width:100%;max-width:390px;min-height:calc(100vh - 20px);background:rgba(255,255,255,.55);
+    border:1px solid #f0e6d4;border-radius:26px;box-shadow:0 22px 55px rgba(140,110,60,.14);
+    overflow:hidden;display:flex;flex-direction:column;position:relative;
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
+  /* 顶栏 */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px;flex-shrink:0;}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0;}
+  .logo{width:36px;height:36px;border-radius:13px;background:linear-gradient(145deg,#d8b271,#b4813a);
+    display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff;
+    box-shadow:0 8px 18px rgba(160,120,50,.28);}
+  .brand h1{font-size:16px;font-weight:800;letter-spacing:.5px;}
+  .brand small{display:block;font-size:10.5px;color:#9c8f76;font-weight:400;margin-top:1px;}
+  .switch{height:32px;padding:0 14px;border-radius:11px;border:1px solid #e6d7b7;background:#fffdf7;
+    color:var(--accent);font-size:12.5px;font-weight:600;cursor:pointer;}
+
+  /* 视图 */
+  .view{display:none;flex-direction:column;gap:12px;padding:4px 14px 14px;overflow-y:auto;flex:1;}
+  .view.show{display:flex;}
+  .pg-card{background:rgba(255,255,255,.86);border:1px solid #f2e9d8;border-radius:20px;
+    padding:14px;box-shadow:0 8px 22px rgba(150,120,70,.08);}
+  .pg-card h3{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+  .tip{font-size:12px;color:var(--muted);line-height:1.7;}
+
+  /* 横幅 */
+  .banner{height:168px;border-radius:22px;overflow:hidden;position:relative;
+    background:linear-gradient(140deg,#f7e7c9,#e8f6ef 55%,#efe6ff);
+    border:1px solid #f2e9d8;box-shadow:0 12px 28px rgba(150,120,70,.10);}
+  .banner img{width:100%;height:100%;object-fit:cover;display:block;}
+  .banner .bn-txt{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+    padding:0 20px;gap:7px;}
+  .banner .bn-txt b{font-size:19px;font-weight:800;color:#5a4525;}
+  .banner .bn-txt span{font-size:12.5px;color:#8a7a5e;}
+  .banner .chip{position:absolute;right:14px;top:12px;background:rgba(255,255,255,.85);
+    border-radius:999px;padding:4px 10px;font-size:11px;color:#a0762f;font-weight:600;}
+
+  /* 快捷 */
+  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .qb{background:#fff;border:1px solid #f2e9d8;border-radius:16px;padding:12px 4px;text-align:center;
+    cursor:pointer;transition:transform .24s cubic-bezier(.34,1.56,.64,1),box-shadow .24s;
+    box-shadow:0 6px 16px rgba(150,120,70,.08);}
+  .qb:active{transform:scale(.93);}
+  .qb i{display:block;font-size:20px;font-style:normal;margin-bottom:5px;}
+  .qb span{font-size:11.5px;color:#6b6250;}
+
+  /* 数据条 */
+  .statbar{display:flex;background:rgba(255,255,255,.86);border:1px solid #f2e9d8;border-radius:16px;
+    padding:11px 8px;box-shadow:0 6px 16px rgba(150,120,70,.07);}
+  .stat{flex:1;text-align:center;border-right:1px solid #f4ecdc;}
+  .stat:last-child{border:none;}
+  .stat b{display:block;font-size:16px;color:#b4813a;font-weight:800;}
+  .stat span{font-size:10.5px;color:#9c8f76;}
+
+  /* 特色 */
+  .feat{display:flex;flex-direction:column;gap:9px;}
+  .feat-row{display:flex;gap:9px;align-items:flex-start;}
+  .feat-row .fi{width:26px;height:26px;border-radius:9px;background:#f6efdf;display:flex;
+    align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+  .feat-row b{font-size:13px;display:block;}
+  .feat-row p{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.6;}
+
+  /* 套餐卡 */
+  .plan{background:#fff;border:1px solid #f2e9d8;border-radius:18px;padding:13px 14px;
+    display:flex;align-items:center;gap:12px;box-shadow:0 8px 20px rgba(150,120,70,.07);}
+  .plan.hot{border-color:#f0d5a2;background:linear-gradient(150deg,#fffdf7,#fff8ea);}
+  .plan .pl-l{flex:1;}
+  .plan .pl-n{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:6px;}
+  .plan .pl-tag{font-size:10px;background:#f7e6c6;color:#a0762f;border-radius:999px;padding:2px 7px;font-weight:600;}
+  .plan .pl-d{font-size:11.5px;color:var(--muted);margin-top:4px;}
+  .plan .pl-price{font-size:19px;font-weight:800;color:#c04d4d;line-height:1;}
+  .plan .pl-price small{font-size:11px;font-weight:600;color:#c04d4d;}
+  .plan .pl-btn{height:34px;padding:0 13px;border:none;border-radius:12px;font-size:12.5px;font-weight:700;
+    color:#fff;background:linear-gradient(145deg,#c99a4a,#a36f28);cursor:pointer;
+    box-shadow:0 8px 18px rgba(163,111,40,.24);}
+  .plan .pl-btn:active{transform:scale(.94);}
+
+  /* 个人页 */
+  .me-hero{border-radius:22px;padding:15px 16px;color:#fff;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#c9a961,#a8802f 55%,#8a6516);
+    box-shadow:0 14px 30px rgba(150,110,30,.26);}
+  .me-hero .mh-top{display:flex;align-items:center;gap:11px;}
+  .me-hero .mh-av{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.24);
+    display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid rgba(255,255,255,.5);}
+  .me-hero .mh-name{font-size:16px;font-weight:800;display:flex;align-items:center;gap:7px;}
+  .me-hero .mh-tag{font-size:10px;background:rgba(255,255,255,.26);border-radius:999px;padding:2px 8px;font-weight:600;}
+  .me-hero .mh-sub{font-size:11.5px;opacity:.88;margin-top:3px;}
+  .me-row{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #f4eee1;font-size:13.5px;}
+  .me-row:last-child{border:none;}
+  .me-row .ic{width:30px;height:30px;border-radius:10px;background:#f8f1e2;display:flex;
+    align-items:center;justify-content:center;font-size:16px;}
+  .me-row .tx{flex:1;}
+  .me-row .st{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:3px;}
+
+  /* 底部导航 */
+  .bottom-nav{flex-shrink:0;display:flex;padding:7px 12px calc(7px + env(safe-area-inset-bottom));
+    background:rgba(255,253,247,.96);border-top:1px solid #f0e6d4;
+    box-shadow:0 -6px 18px rgba(120,95,40,.07);}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;
+    border-radius:13px;font-size:11.5px;color:#a2947c;cursor:pointer;transition:background .2s,color .2s;}
+  .nav-item i{font-style:normal;font-size:19px;}
+  .nav-item.on{color:#a06f28;background:rgba(192,138,62,.12);font-weight:600;}
+
+  /* 弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(40,30,15,.42);display:none;align-items:center;
+    justify-content:center;z-index:50;padding:22px;}
+  .mask.show{display:flex;}
+  .dialog{background:#fffdf9;border-radius:22px;padding:18px 16px;width:100%;max-width:356px;
+    max-height:82vh;display:flex;flex-direction:column;overflow:hidden;
+    box-shadow:0 26px 60px rgba(50,35,10,.28);animation:pop .3s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes pop{0%{opacity:0;transform:translateY(16px) scale(.94);}60%{transform:translateY(-2px) scale(1.01);}100%{opacity:1;transform:none;}}
+  .dialog h3{font-size:15px;font-weight:800;text-align:center;margin-bottom:12px;}
+  .dlg-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .inp{width:100%;height:44px;border:1px solid #eee4d2;border-radius:13px;padding:0 12px;
+    font-size:14px;background:#fff;margin-bottom:9px;outline:none;}
+  .inp:focus{border-color:#dcc08c;}
+  .btn{width:100%;height:44px;border:none;border-radius:13px;font-size:14px;font-weight:700;cursor:pointer;
+    color:#fff;background:linear-gradient(145deg,#c99a4a,#a36f28);box-shadow:0 10px 22px rgba(163,111,40,.24);}
+  .btn:active{transform:scale(.97);}
+  .btn.ghost{background:#faf6ec;color:#a06f28;border:1px solid #ecdfc6;box-shadow:none;}
+  .btn.mint{background:linear-gradient(145deg,#57d3b4,#2fb494);box-shadow:0 10px 22px rgba(47,180,148,.2);}
+  .lbl{font-size:11.5px;color:var(--muted);margin:2px 0 6px;display:block;}
+  .msg{font-size:12px;color:#c04d4d;min-height:15px;line-height:1.6;margin:2px 0 6px;}
+
+  /* 结果卡 */
+  .res-card{background:#fffdf7;border:1px solid #f1e7d4;border-radius:16px;padding:13px;}
+  .res-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;
+    border-bottom:1px dashed #f2e9d8;font-size:12.5px;}
+  .res-row:last-child{border:none;}
+  .res-row span{color:#9c8f76;flex-shrink:0;}
+  .res-row b{font-weight:600;text-align:right;word-break:break-all;}
+  .pill{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;}
+  .pill.ok{background:#e6f7ef;color:#0a8a63;}
+  .pill.warn{background:#fff3e2;color:#c76a00;}
+  .pill.bad{background:#ffe9ec;color:#c2185b;}
+  .pill.mid{background:#eef4ff;color:#3b62c4;}
+
+  /* 后台 */
+  #viewAdmin{gap:10px;}
+  .adm-tip{background:linear-gradient(135deg,#fffdf3,#fdf5e2);border:1px solid #eddfc0;
+    border-radius:15px;padding:10px 12px;font-size:11.5px;color:#8a6a24;line-height:1.7;}
+  .adm-menu{display:flex;flex-direction:column;gap:7px;}
+  .adm-item{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #f2e9d8;
+    border-radius:15px;padding:12px 13px;cursor:pointer;box-shadow:0 5px 14px rgba(150,120,70,.06);}
+  .adm-item:active{transform:scale(.98);}
+  .adm-item .ai{width:34px;height:34px;border-radius:11px;background:#f8f1e2;display:flex;
+    align-items:center;justify-content:center;font-size:17px;}
+  .adm-item .at{flex:1;}
+  .adm-item .at b{font-size:13.5px;display:block;}
+  .adm-item .at small{font-size:11px;color:var(--muted);}
+  .adm-item .ar{color:#c0b393;font-size:15px;}
+  .adm-title{font-size:11px;color:#9c8f76;padding:2px 4px;font-weight:600;}
+  .adm-page{display:none;}
+  .adm-page.cur{display:flex;flex-direction:column;gap:10px;}
+  .adm-back{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#a06f28;
+    background:#fffdf7;border:1px solid #ecdfc6;border-radius:11px;padding:7px 12px;cursor:pointer;
+    align-self:flex-start;}
+  .adm-h{font-size:15px;font-weight:800;padding:0 2px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .list-item{background:#fff;border:1px solid #f2e9d8;border-radius:13px;padding:10px 12px;margin-bottom:7px;}
+  .li-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .li-top b{font-size:13px;}
+  .li-meta{font-size:11.5px;color:#9c8f76;margin-top:5px;line-height:1.7;}
+  .li-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .mini{height:30px;padding:0 11px;border-radius:10px;border:1px solid #e6d7b7;background:#fffdf7;
+    color:#a06f28;font-size:11.5px;font-weight:600;cursor:pointer;}
+  .mini.danger{border-color:#f0c9d2;color:#c2185b;background:#fff7f9;}
+  .mini.solid{background:linear-gradient(145deg,#c99a4a,#a36f28);color:#fff;border:none;}
+  .savebar{position:sticky;bottom:0;padding:9px 0 2px;background:linear-gradient(180deg,rgba(251,246,236,0),#fbf6ec 40%);}
+  textarea.inp{height:88px;padding:10px 12px;resize:vertical;line-height:1.6;font-family:inherit;}
+  .sw{display:flex;align-items:center;gap:9px;font-size:12.5px;margin:6px 0;}
+  .sw input{width:17px;height:17px;accent-color:#c08a3e;}
+  .empty{text-align:center;font-size:12px;color:#b9ad97;padding:16px 0;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">☁</div>
+      <div><h1 id="topTitle">云豆代挂</h1><small id="topSub">QQ 等级挂机 · 全天在线</small></div>
+    </div>
+    <button class="switch" id="switchBtn">后台</button>
+  </div>
+
+  <!-- 介绍 -->
+  <div class="view show" id="viewHome">
+    <div class="banner" id="banner">
+      <img id="bannerImg" style="display:none" alt="横幅">
+      <div class="bn-txt" id="bnTxt">
+        <b id="bnTitle">云豆代挂</b>
+        <span id="bnSub">QQ 等级挂机 · 全天在线 · 掉线自动重登</span>
+      </div>
+      <div class="chip" id="bnChip">稳定版</div>
+    </div>
+
+    <div class="quick">
+      <div class="qb" onclick="openActivate()"><i>🎫</i><span>激活卡密</span></div>
+      <div class="qb" onclick="openHost()"><i>🛡️</i><span>我的托管</span></div>
+      <div class="qb" onclick="openOrder()"><i>📦</i><span>订单查询</span></div>
+      <div class="qb" onclick="openNotice()"><i>📄</i><span>公告规则</span></div>
+    </div>
+
+    <div class="statbar">
+      <div class="stat"><b id="stOnline">0</b><span>在线托管</span></div>
+      <div class="stat"><b id="stHost">0</b><span>托管总数</span></div>
+      <div class="stat"><b id="stOrder">0</b><span>累计订单</span></div>
+    </div>
+
+    <div class="pg-card">
+      <h3>✨ 为什么选我们</h3>
+      <div class="feat">
+        <div class="feat-row"><div class="fi">⚡</div><div><b>7×24 小时在线</b><p>服务器挂机，不停机，手机关机也不影响升级。</p></div></div>
+        <div class="feat-row"><div class="fi">🔁</div><div><b>掉线自动重登</b><p>网络抖动断开后自动拉起，不用你手动点。</p></div></div>
+        <div class="feat-row"><div class="fi">⏳</div><div><b>到期自动下线</b><p>按到期时间精准执行，续费后继续挂，不会误踢。</p></div></div>
+      </div>
+    </div>
+
+    <button class="btn" onclick="setTab('plan')">🛒 查看套餐价格</button>
+  </div>
+
+  <!-- 套餐 -->
+  <div class="view" id="viewPlan">
+    <div class="pg-card" style="padding:12px 14px;">
+      <h3>💰 套餐价格</h3>
+      <div class="tip">选好后点「立即购买」，付完款把订单号和 QQ 填进去，管理员确认后发卡。</div>
+    </div>
+    <div class="banner" id="planBanner" style="display:none;height:auto;padding:0;border:none;background:none;box-shadow:none;">
+      <img id="planBannerImg" style="display:none;border-radius:20px;height:120px;" alt="套餐图">
+    </div>
+    <div id="planList" style="display:flex;flex-direction:column;gap:9px;"></div>
+    <button class="btn ghost" onclick="openActivate()">🎫 已有卡密？直接激活</button>
+  </div>
+
+  <!-- 我的 -->
+  <div class="view" id="viewMe">
+    <div class="me-hero">
+      <div class="mh-top">
+        <div class="mh-av" id="meAvatar">🙂</div>
+        <div style="flex:1;min-width:0;">
+          <div class="mh-name"><span id="meName">未绑定账号</span><span class="mh-tag" id="meTag">用户</span></div>
+          <div class="mh-sub" id="meSub">绑定 QQ 后显示你的托管信息</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pg-card" style="padding:6px 14px;">
+      <div class="me-row" onclick="openHost()"><span class="ic">🛡️</span><span class="tx">我的托管</span><span class="st">查到期 ›</span></div>
+      <div class="me-row" onclick="openOrder()"><span class="ic">📦</span><span class="tx">我的订单</span><span class="st">查发货 ›</span></div>
+      <div class="me-row" onclick="openActivate()"><span class="ic">🎫</span><span class="tx">激活卡密</span><span class="st">去激活 ›</span></div>
+      <div class="me-row" onclick="openNotice()"><span class="ic">📄</span><span class="tx">公告与规则</span><span class="st">查看 ›</span></div>
+      <div class="me-row" onclick="copyQQ()"><span class="ic">💬</span><span class="tx">客服 QQ</span><span class="st" id="meQQ">100555554</span></div>
+    </div>
+
+    <div class="pg-card">
+      <h3>📌 使用说明</h3>
+      <div class="tip" id="meNotice">加载中…</div>
+    </div>
+  </div>
+
+  <!-- 后台 -->
+  <div class="view" id="viewAdmin">
+    <div class="pg-card" id="pwdBox">
+      <h3>🔐 管理登录</h3>
+      <div class="lbl">管理密码</div>
+      <input class="inp" id="pwdInput" type="password" placeholder="输入管理密码">
+      <div class="msg" id="pwdMsg"></div>
+      <button class="btn" onclick="doLogin()">登录后台</button>
+      <button class="btn ghost" style="margin-top:8px;" onclick="setTab('home')">返回首页</button>
+    </div>
+
+    <div id="admMain" style="display:none;flex-direction:column;gap:10px;">
+      <div class="adm-tip" id="admWho">当前身份：管理员 · 全部权限</div>
+      <div class="adm-menu" id="admMenu"></div>
+      <div class="savebar">
+        <button class="btn" onclick="saveAll()">💾 保存并上线（刷新立刻生效）</button>
+        <button class="btn ghost" style="margin-top:8px;" onclick="exportJson()">⬇ 备份数据到手机（JSON）</button>
+      </div>
+    </div>
+
+    <div id="admPage" style="display:none;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="adm-back" onclick="admBack()">‹ 返回</button>
+        <div class="adm-h" id="admPageTitle">设置</div>
+      </div>
+      <div id="admBody"></div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <div class="nav-item on" data-tab="home" onclick="setTab('home')"><i>🏠</i><span>介绍</span></div>
+    <div class="nav-item" data-tab="plan" onclick="setTab('plan')"><i>🛒</i><span>套餐</span></div>
+    <div class="nav-item" data-tab="me" onclick="setTab('me')"><i>👤</i><span>我的</span></div>
+  </nav>
+</div>
+
+<!-- 通用弹窗 -->
+<div class="mask" id="dlgMask">
+  <div class="dialog">
+    <h3 id="dlgTitle">标题</h3>
+    <div class="dlg-body" id="dlgBody"></div>
+    <button class="btn ghost" style="margin-top:12px;" onclick="closeDlg()">关闭</button>
+  </div>
+</div>
+
+<script>
+/* ================= 基础 ================= */
+var SB_URL = "https://oykjengmvjtrvbyymlhi.supabase.co";
+var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im95a2plbmdtdmp0cnZieXltbGhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NjAzNDIsImV4cCI6MjExMjIzNjM0Mn0.YHbrcQwsIXk_lzWIG27rf9WinuUvr-MLpEWYnDHr5es";
+var ROW_ID = 2; // 代挂站独立数据行，不影响课本站
+var DAY = 86400000;
+
+function el(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function money(n){ return "¥" + (Number(n) || 0).toFixed(2); }
+function fmtDate(ts){ if(!ts) return "-"; var d = new Date(ts);
+  function p(n){ return (n < 10 ? "0" : "") + n; }
+  return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
+
+var data = null, ADM = false, DIRTY = false;
+
+function sbHeaders(extra){
+  var h = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
+  if(extra) for(var k in extra) h[k] = extra[k];
+  return h;
+}
+function cloudPull(){
+  return fetch(SB_URL + "/rest/v1/shop?id=eq." + ROW_ID + "&select=data", { headers: sbHeaders(), cache: "no-store" })
+    .then(function(r){ return r.json(); })
+    .then(function(rows){ return (rows && rows[0] && rows[0].data) || null; });
+}
+function cloudPush(d){
+  return fetch(SB_URL + "/rest/v1/shop?on_conflict=id", {
+    method: "POST",
+    headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+    body: JSON.stringify([{ id: ROW_ID, data: d }])
+  });
+}
+/* 拉最新 → 改 → 推回，避免覆盖别人刚写的数据 */
+function mutate(fn){
+  return cloudPull().then(function(fresh){
+    if(fresh) mergeKeys(fresh);
+    var r = fn(data);
+    if(r && r.err) throw new Error(r.err);
+    return cloudPush(data).then(function(res){
+      if(!res.ok) throw new Error("写入云端失败 " + res.status);
+      DIRTY = false;
+      return r;
+    });
+  });
+}
+function mergeKeys(fresh){
+  ["cards","orders","hosts"].forEach(function(k){ if(fresh[k]) data[k] = fresh[k]; });
+}
+
+/* ================= 启动 ================= */
+function boot(){
+  cloudPull().then(function(d){
+    if(d){ data = d; } else { data = defaultData(); }
+    normalize();
+    renderAll();
+  }).catch(function(){
+    data = defaultData(); normalize(); renderAll();
+    alert("云端没连上，先显示默认内容");
+  });
+}
+function defaultData(){
+  return { title:"云豆代挂", subtitle:"QQ 等级挂机 · 全天在线", badge:"稳定版", banner:"", qq:"100555554",
+    notice:"购买后激活卡密即可开始挂机。", theme:{bg:"#fbf6ec",card:"#ffffff",accent:"#c08a3e"},
+    pay:{on:false,qrImgs:[],tip:""}, plans:[], cards:[], orders:[], hosts:[], admPwd:"13140", userPwd:"123456" };
+}
+function normalize(){
+  data.pay = data.pay || {}; data.pay.qrImgs = data.pay.qrImgs || [];
+  ["plans","cards","orders","hosts"].forEach(function(k){ if(!Array.isArray(data[k])) data[k] = []; });
+  data.admPwd = data.admPwd || "13140";
+}
+
+/* ================= 状态计算 ================= */
+function planOf(id){ return (data.plans || []).filter(function(p){ return p.id === id; })[0] || null; }
+function planName(id){ var p = planOf(id); return p ? p.name : "卡密"; }
+function hostExpire(h){
+  if(Number(h.expireAt || 0) > 0) return { ts: Number(h.expireAt), forever: false };
+  var days = Number(h.days || 0);
+  if(days <= 0) return { ts: 0, forever: true };
+  return { ts: Number(h.startAt || Date.now()) + days * DAY, forever: false };
+}
+function hostState(h){
+  var e = hostExpire(h);
+  if(h.status === "disabled") return { txt: "已停用", cls: "bad", left: "—" };
+  if(e.forever) return { txt: "永久托管", cls: "ok", left: "永久" };
+  var left = Math.ceil((e.ts - Date.now()) / DAY);
+  if(left <= 0) return { txt: "已到期", cls: "bad", left: "0 天" };
+  if(left <= 3) return { txt: "快到期", cls: "warn", left: left + " 天" };
+  return { txt: "托管中", cls: "ok", left: left + " 天" };
+}
+
+/* ================= 渲染：前台 ================= */
+function renderAll(){
+  renderHome(); renderPlans(); renderMe();
+}
+function renderHome(){
+  el("topTitle").textContent = data.title || "云豆代挂";
+  el("topSub").textContent = data.subtitle || "";
+  el("bnTitle").textContent = data.title || "云豆代挂";
+  el("bnSub").textContent = data.subtitle || "";
+  el("bnChip").textContent = data.badge || "稳定版";
+  var img = el("bannerImg"), txt = el("bnTxt");
+  if(data.banner){ img.src = data.banner; img.style.display = "block"; txt.style.display = "none"; }
+  else { img.style.display = "none"; txt.style.display = "flex"; }
+  var hosts = data.hosts || [];
+  var online = hosts.filter(function(h){ return h.status === "running" && (Date.now() - Number(h.lastBeat || 0) < 180000); }).length;
+  el("stOnline").textContent = online;
+  el("stHost").textContent = hosts.length;
+  el("stOrder").textContent = (data.orders || []).length;
+}
+function renderPlans(){
+  var box = el("planList"); if(!box) return;
+  var plans = (data.plans || []).slice();
+  if(!plans.length){ box.innerHTML = '<div class="pg-card"><div class="empty">管理员还没上架套餐</div></div>'; return; }
+  var html = "";
+  plans.forEach(function(p){
+    html += '<div class="plan' + (p.tag === "最热" ? " hot" : "") + '">'
+      + '<div class="pl-l"><div class="pl-n">' + esc(p.name) + (p.tag ? '<span class="pl-tag">' + esc(p.tag) + '</span>' : '') + '</div>'
+      + '<div class="pl-d">' + (p.desc && p.desc.indexOf("天") >= 0 ? esc(p.desc) : ((Number(p.days) > 0 ? Number(p.days) + " 天" : "永久") + (p.desc ? " · " + esc(p.desc) : ""))) + '</div></div>'
+      + '<div><div class="pl-price">' + money(p.price) + '</div></div>'
+      + '<button class="pl-btn" onclick="openBuy(\'' + p.id + '\')">立即购买</button>'
+      + '</div>';
+  });
+  box.innerHTML = html;
+}
+function renderMe(){
+  el("meQQ").textContent = data.qq || "未设置";
+  el("meNotice").textContent = data.notice || "暂无说明";
+}
+
+/* ================= 视图切换 ================= */
+function setTab(t){
+  ["viewHome","viewPlan","viewMe","viewAdmin"].forEach(function(v){ var e = el(v); if(e) e.classList.remove("show"); });
+  el("view" + {home:"Home",plan:"Plan",me:"Me",admin:"Admin"}[t]).classList.add("show");
+  [].forEach.call(el("bottomNav").querySelectorAll(".nav-item"), function(n){ n.classList.remove("on"); });
+  var nav = el("bottomNav").querySelector('[data-tab="' + t + '"]');
+  if(nav) nav.classList.add("on");
+  if(t === "admin") renderAdminShell();
+}
+function setAdmin(flag){ ADM = flag; }
+function copyQQ(){
+  var q = data.qq || "";
+  if(!q){ alert("管理员还没填客服 QQ"); return; }
+  if(navigator.clipboard) navigator.clipboard.writeText(q);
+  alert("客服 QQ：" + q + "（已复制）");
+}
+
+/* ================= 弹窗 ================= */
+function showDlg(title, html){
+  el("dlgTitle").textContent = title;
+  el("dlgBody").innerHTML = html;
+  el("dlgMask").classList.add("show");
+}
+function closeDlg(){ el("dlgMask").classList.remove("show"); }
+
+/* ================= 激活卡密 ================= */
+function openActivate(){
+  showDlg("🎫 激活卡密",
+    '<div class="lbl">卡密</div><input class="inp" id="acCode" placeholder="粘贴卡密" autocomplete="off">'
+  + '<div class="lbl">要挂的 QQ 号</div><input class="inp" id="acQQ" placeholder="10 位以内 QQ 号" inputmode="numeric">'
+  + '<div class="msg" id="acMsg"></div>'
+  + '<button class="btn" onclick="doActivate()">立即激活</button>');
+}
+function doActivate(){
+  var code = (el("acCode").value || "").trim().toUpperCase();
+  var qq = (el("acQQ").value || "").trim();
+  var msg = el("acMsg");
+  if(!code){ msg.textContent = "先填卡密"; return; }
+  if(!/^\d{5,12}$/.test(qq)){ msg.textContent = "QQ 号要 5-12 位数字"; return; }
+  msg.textContent = "激活中…";
+  cloudPull().then(function(fresh){
+    mergeKeys(fresh);
+    var card = (data.cards || []).filter(function(c){ return String(c.code).toUpperCase() === code; })[0];
+    if(!card){ msg.textContent = "没有这张卡密，检查是否输错"; return; }
+    if(card.sold){ msg.textContent = "这张卡已被使用（" + (card.account || "已售") + "）"; return; }
+    var plan = planOf(card.plan);
+    var days = Number(card.days || (plan && plan.days) || 0);
+    var now = Date.now();
+    var host = {
+      code: code, qq: qq, plan: card.plan, planName: plan ? plan.name : "卡密",
+      days: days, startAt: now, soldAt: now, expireAt: days > 0 ? now + days * DAY : 0,
+      status: "running", lastBeat: 0, note: ""
+    };
+    data.hosts.push(host);
+    card.sold = true; card.account = qq; card.soldAt = now;
+    var exist = (data.hosts || []).filter(function(h){ return h.qq === qq && h !== host; });
+    cloudPush(data).then(function(res){
+      if(!res.ok){ msg.textContent = "激活失败，稍后再试"; return; }
+      DIRTY = false;
+      showDlg("✅ 激活成功",
+        '<div class="res-card">'
+        + '<div class="res-row"><span>托管账号</span><b>' + qq + '</b></div>'
+        + '<div class="res-row"><span>套餐</span><b>' + (plan ? plan.name : "卡密") + '</b></div>'
+        + '<div class="res-row"><span>到期时间</span><b>' + (days > 0 ? fmtDate(now + days * DAY) : "永久") + '</b></div>'
+        + '<div class="res-row"><span>状态</span><b>等待挂机端接管</b></div>'
+        + '</div><div class="tip" style="margin-top:10px;">客户端会在 1-3 分钟内自动上线，可在「我的托管」查看状态。</div>'
+        + '<button class="btn mint" style="margin-top:12px;" onclick="openHost()">查看我的托管</button>'
+        + (exist.length ? '<div class="tip" style="margin-top:8px;color:#c76a00;">提示：这个 QQ 名下还有 ' + exist.length + ' 条托管记录</div>' : ''));
+      renderAll();
+    });
+  }).catch(function(e){ msg.textContent = "网络错误：" + e.message; });
+}
+
+/* ================= 我的托管 ================= */
+function openHost(){
+  showDlg("🛡️ 我的托管",
+    '<div class="lbl">卡密 或 QQ 号</div><input class="inp" id="hsKey" placeholder="输卡密或 QQ 号" autocomplete="off">'
+  + '<div class="msg" id="hsMsg"></div>'
+  + '<button class="btn" onclick="doHostQuery()">查询托管状态</button>');
+}
+function doHostQuery(){
+  var k = (el("hsKey").value || "").trim().toUpperCase();
+  var msg = el("hsMsg");
+  if(!k){ msg.textContent = "先输入卡密或 QQ 号"; return; }
+  msg.textContent = "查询中…";
+  cloudPull().then(function(fresh){
+    mergeKeys(fresh);
+    var list = data.hosts || [];
+    var byCode = list.filter(function(h){ return String(h.code).toUpperCase() === k; });
+    var byQQ = /^\d{5,12}$/.test(k) ? list.filter(function(h){ return h.qq === k; }) : [];
+    var hit = byCode.length ? byCode : byQQ;
+    if(!hit.length){ msg.textContent = "没查到：卡密还没激活，或 QQ 号不对"; return; }
+    var h = hit[hit.length - 1], st = hostState(h), e = hostExpire(h);
+    var beats = Number(h.lastBeat || 0);
+    var live = h.status === "running" && (Date.now() - beats < 180000);
+    showDlg("🛡️ 托管详情",
+      '<div class="res-card">'
+      + '<div class="res-row"><span>托管 QQ</span><b>' + esc(h.qq) + '</b></div>'
+      + '<div class="res-row"><span>卡密</span><b style="font-size:12px;">' + esc(h.code) + '</b></div>'
+      + '<div class="res-row"><span>套餐</span><b>' + esc(h.planName || planName(h.plan)) + '</b></div>'
+      + '<div class="res-row"><span>开始时间</span><b>' + fmtDate(h.startAt) + '</b></div>'
+      + '<div class="res-row"><span>到期时间</span><b>' + (e.forever ? "永久" : fmtDate(e.ts)) + '</b></div>'
+      + '<div class="res-row"><span>剩余</span><b>' + st.left + '</b></div>'
+      + '<div class="res-row"><span>挂机状态</span><b>' + (live ? "在线挂机中" : (h.status === "disabled" ? "已停用" : "离线（等待重登）")) + '</b></div>'
+      + '<div class="res-row"><span>到期状态</span><b><span class="pill ' + st.cls + '">' + st.txt + '</span></b></div>'
+      + '</div>'
+      + '<div class="tip" style="margin-top:10px;">到期前 3 天记得续费，续费后会自动延长时间。离线状态多半是密码改动或腾讯要求验证，请联系客服。</div>');
+  }).catch(function(err){ msg.textContent = "查询失败：" + err.message; });
+}
+
+/* ================= 购买 ================= */
+function openBuy(planId){
+  var p = planOf(planId); if(!p) return;
+  var qr = (data.pay && data.pay.qrImgs) || [];
+  var payHtml = "";
+  if(data.pay && data.pay.on && qr.length){
+    payHtml = '<div style="text-align:center;margin-bottom:10px;">' + qr.map(function(u){ return '<img src="' + esc(u) + '" style="width:180px;border-radius:12px;">'; }).join("") + '</div>'
+      + '<div class="tip" style="text-align:center;margin-bottom:8px;">扫码付款 ' + money(p.price) + '，付完填订单号</div>';
+  } else {
+    payHtml = '<div class="tip" style="background:#fff7e6;border:1px solid #ffe0b0;border-radius:12px;padding:10px;">管理员还没上传收款码，先联系客服 QQ ' + esc(data.qq || "") + ' 付款</div>';
+  }
+  showDlg("🛒 购买 · " + esc(p.name),
+    '<div class="res-card" style="margin-bottom:10px;"><div class="res-row"><span>套餐</span><b>' + esc(p.name) + '</b></div>'
+  + '<div class="res-row"><span>时长</span><b>' + (Number(p.days) > 0 ? p.days + " 天" : "永久") + '</b></div>'
+  + '<div class="res-row"><span>价格</span><b style="color:#c04d4d;">' + money(p.price) + '</b></div></div>'
+  + payHtml
+  + '<div class="lbl">付款单号（必填）</div><input class="inp" id="byNo" placeholder="付款单号/交易号">'
+  + '<div class="lbl">你的 QQ 号</div><input class="inp" id="byQQ" placeholder="要挂的 QQ 号" inputmode="numeric">'
+  + '<div class="msg" id="byMsg"></div>'
+  + '<button class="btn" onclick="doBuy(\'' + planId + '\')">我已付款，提交订单</button>');
+}
+function doBuy(planId){
+  var p = planOf(planId);
+  var no = (el("byNo").value || "").trim();
+  var qq = (el("byQQ").value || "").trim();
+  var msg = el("byMsg");
+  if(!no){ msg.textContent = "填一下付款单号"; return; }
+  if(!/^\d{5,12}$/.test(qq)){ msg.textContent = "QQ 号要 5-12 位数字"; return; }
+  msg.textContent = "提交中…";
+  var order = { no: no, plan: planId, planName: p ? p.name : "", price: p ? p.price : 0,
+    qq: qq, status: "pending", time: Date.now(), card: "" };
+  data.orders.push(order);
+  cloudPush(data).then(function(res){
+    if(!res.ok){ msg.textContent = "提交失败，稍后再试"; return; }
+    showDlg("✅ 订单已提交",
+      '<div class="res-card"><div class="res-row"><span>订单号</span><b>' + esc(no) + '</b></div>'
+      + '<div class="res-row"><span>套餐</span><b>' + esc(p ? p.name : "") + '</b></div>'
+      + '<div class="res-row"><span>状态</span><b><span class="pill warn">等待管理员确认</span></b></div></div>'
+      + '<div class="tip" style="margin-top:10px;">管理员确认后会把卡密发给你，也可以直接问客服。</div>');
+    renderAll();
+  });
+}
+function openOrder(){
+  showDlg("📦 订单查询",
+    '<div class="lbl">订单号 或 QQ 号</div><input class="inp" id="odKey" placeholder="付款单号 / QQ 号">'
+  + '<div class="msg" id="odMsg"></div>'
+  + '<button class="btn" onclick="doOrderQuery()">查询</button>');
+}
+function doOrderQuery(){
+  var k = (el("odKey").value || "").trim();
+  var msg = el("odMsg");
+  if(!k){ msg.textContent = "先填订单号或 QQ"; return; }
+  msg.textContent = "查询中…";
+  cloudPull().then(function(fresh){
+    mergeKeys(fresh);
+    var hit = (data.orders || []).filter(function(o){
+      return String(o.no) === k || o.qq === k || String(o.card || "").toUpperCase() === k.toUpperCase();
+    });
+    if(!hit.length){ msg.textContent = "没有查到订单"; return; }
+    var html = '<div class="tip" style="margin-bottom:8px;">共 ' + hit.length + ' 笔</div>';
+    hit.reverse().forEach(function(o){
+      var pill = o.status === "done" ? '<span class="pill ok">已发卡</span>'
+        : (o.status === "cancel" ? '<span class="pill bad">已取消</span>' : '<span class="pill warn">待确认</span>');
+      html += '<div class="list-item"><div class="li-top"><b>' + esc(o.no) + '</b>' + pill + '</div>'
+        + '<div class="li-meta">' + esc(o.planName || planName(o.plan)) + ' · ' + money(o.price)
+        + ' · QQ ' + esc(o.qq) + '<br>' + fmtDate(o.time) + (o.card ? '<br>卡密：<b>' + esc(o.card) + '</b>' : '') + '</div></div>';
+    });
+    showDlg("📦 订单结果", html);
+  }).catch(function(e){ msg.textContent = "查询失败：" + e.message; });
+}
+function openNotice(){
+  showDlg("📄 公告与规则", '<div class="tip" style="white-space:pre-wrap;line-height:1.9;">' + esc(data.notice || "暂无") + '</div>');
+}
+
+/* ================= 后台 ================= */
+function doLogin(){
+  var v = (el("pwdInput").value || "").trim();
+  if(v === (data.admPwd || "13140")){
+    setAdmin(true); el("pwdBox").style.display = "none";
+    el("admMain").style.display = "flex"; renderAdminShell();
+  } else { el("pwdMsg").textContent = "密码不对"; }
+}
+var ADM_MENU = [
+  { id:"A1", ic:"⚙️", t:"站点设置", d:"标题 · 横幅 · 客服 · 公告" },
+  { id:"A2", ic:"💰", t:"套餐价格", d:"名称 · 天数 · 价格 · 标签" },
+  { id:"A3", ic:"🎫", t:"卡密池", d:"粘卡密 · 改天数 · 已售记录" },
+  { id:"A4", ic:"📦", t:"订单", d:"确认收款 · 自动发卡 · 取消" },
+  { id:"A5", ic:"🛡️", t:"托管台账", d:"到期 · 续费 · 改期 · 停用" },
+  { id:"A6", ic:"💳", t:"收款码", d:"上传二维码 · 开关付款" },
+  { id:"A7", ic:"🔐", t:"密码", d:"管理密码 · 客户密码" }
+];
+function renderAdminShell(){
+  var box = el("admMenu"); if(!box) return;
+  if(!ADM){ el("pwdBox").style.display = "block"; el("admMain").style.display = "none"; el("admPage").style.display = "none"; return; }
+  el("pwdBox").style.display = "none"; el("admMain").style.display = "flex"; el("admPage").style.display = "none";
+  box.innerHTML = "";
+  ADM_MENU.forEach(function(m){
+    var d = document.createElement("div");
+    d.className = "adm-item";
+    d.innerHTML = '<div class="ai">' + m.ic + '</div><div class="at"><b>' + m.t + '</b><small>' + m.d + '</small></div><div class="ar">›</div>';
+    d.onclick = function(){ admOpen(m.id); };
+    box.appendChild(d);
+  });
+}
+function admOpen(id){
+  var m = ADM_MENU.filter(function(x){ return x.id === id; })[0];
+  el("admMain").style.display = "none";
+  el("admPage").style.display = "flex";
+  el("admPageTitle").textContent = m.t;
+  var body = el("admBody"); body.innerHTML = "";
+  ({ A1: admSettings, A2: admPlans, A3: admCards, A4: admOrders, A5: admHosts, A6: admPay, A7: admPwd })[id](body);
+  el("admPage").scrollTop = 0;
+}
+function admBack(){ el("admPage").style.display = "none"; renderAdminShell(); }
+
+function admSettings(b){
+  b.innerHTML = '<div class="pg-card">'
+  + '<div class="lbl">站点标题</div><input class="inp" id="setTitle" value="' + esc(data.title) + '">'
+  + '<div class="lbl">副标题（横幅第二行）</div><input class="inp" id="setSub" value="' + esc(data.subtitle) + '">'
+  + '<div class="lbl">角标文字</div><input class="inp" id="setBadge" value="' + esc(data.badge || "") + '">'
+  + '<div class="lbl">横幅图片链接（留空用渐变）</div><input class="inp" id="setBanner" value="' + esc(data.banner || "") + '">'
+  + '<div class="lbl">客服 QQ</div><input class="inp" id="setQQ" value="' + esc(data.qq || "") + '">'
+  + '<div class="lbl">公告 / 说明（换行会保留）</div><textarea class="inp" id="setNotice">' + esc(data.notice || "") + '</textarea>'
+  + '<button class="btn" onclick="saveSettings()">保存设置</button></div>';
+}
+function saveSettings(){
+  data.title = el("setTitle").value.trim() || "云豆代挂";
+  data.subtitle = el("setSub").value.trim();
+  data.badge = el("setBadge").value.trim();
+  data.banner = el("setBanner").value.trim();
+  data.qq = el("setQQ").value.trim();
+  data.notice = el("setNotice").value;
+  pushAndTo("设置已保存");
+}
+
+function admPlans(b){
+  var html = '<div class="pg-card"><h3>现有套餐</h3>';
+  (data.plans || []).forEach(function(p, i){
+    html += '<div class="list-item"><div class="li-top"><b>' + esc(p.name) + '</b><span class="pill mid">' + (Number(p.days) > 0 ? p.days + " 天" : "永久") + '</span></div>'
+      + '<div class="li-meta">价格 ' + money(p.price) + ' · 标签 ' + esc(p.tag || "-") + '</div>'
+      + '<div class="li-btns"><button class="mini" onclick="editPlan(' + i + ')">编辑</button>'
+      + '<button class="mini danger" onclick="delPlan(' + i + ')">删除</button></div></div>';
+  });
+  if(!data.plans.length) html += '<div class="empty">还没有套餐</div>';
+  html += '<button class="btn mint" style="margin-top:8px;" onclick="editPlan(-1)">＋ 新增套餐</button></div>';
+  b.innerHTML = html;
+}
+function editPlan(i){
+  var p = i >= 0 ? data.plans[i] : { name:"", days:30, price:9.9, tag:"", desc:"" };
+  showDlg(i >= 0 ? "编辑套餐" : "新增套餐",
+    '<div class="lbl">名称</div><input class="inp" id="pn" value="' + esc(p.name) + '">'
+  + '<div class="lbl">天数（0 = 永久）</div><input class="inp" id="pd" inputmode="numeric" value="' + esc(p.days) + '">'
+  + '<div class="lbl">价格（元）</div><input class="inp" id="pp" inputmode="decimal" value="' + esc(p.price) + '">'
+  + '<div class="lbl">标签（可空，如 最热 / 省 5 元）</div><input class="inp" id="pt" value="' + esc(p.tag || "") + '">'
+  + '<div class="lbl">说明（可空）</div><input class="inp" id="pc" value="' + esc(p.desc || "") + '">'
+  + '<div class="msg" id="pMsg"></div>'
+  + '<button class="btn" onclick="savePlan(' + i + ')">保存</button>');
+}
+function savePlan(i){
+  var name = el("pn").value.trim();
+  var days = parseInt(el("pd").value, 10);
+  var price = parseFloat(el("pp").value);
+  if(!name){ el("pMsg").textContent = "填套餐名"; return; }
+  if(isNaN(days) || days < 0){ el("pMsg").textContent = "天数填 0 或正整数"; return; }
+  if(isNaN(price) || price < 0){ el("pMsg").textContent = "价格填数字"; return; }
+  var obj = { id: i >= 0 ? data.plans[i].id : "p" + Date.now().toString(36), name: name, days: days,
+    price: price, tag: el("pt").value.trim(), desc: el("pc").value.trim() };
+  if(i >= 0) data.plans[i] = obj; else data.plans.push(obj);
+  closeDlg(); pushAndTo("套餐已保存", function(){ admOpen("A2"); });
+}
+function delPlan(i){
+  if(!confirm("删除「" + data.plans[i].name + "」？已售出的卡密不受影响")) return;
+  data.plans.splice(i, 1);
+  pushAndTo("已删除", function(){ admOpen("A2"); });
+}
+
+function admCards(b){
+  var avail = (data.cards || []).filter(function(c){ return !c.sold; }).length;
+  b.innerHTML = '<div class="pg-card"><h3>卡密池</h3>'
+  + '<div class="tip">未售 <b>' + avail + '</b> 张 · 已售 ' + (data.cards.length - avail) + ' 张</div>'
+  + '<div class="lbl" style="margin-top:10px;">批量粘贴卡密（一行一个）</div>'
+  + '<textarea class="inp" id="cardIn" placeholder="ABC123&#10;DEF456"></textarea>'
+  + '<div class="lbl">这批卡密对应套餐</div><select class="inp" id="cardPlan">' + (data.plans || []).map(function(p){ return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join("") + '</select>'
+  + '<div class="lbl">覆盖天数（留空用套餐天数）</div><input class="inp" id="cardDays" inputmode="numeric" placeholder="如 30">'
+  + '<button class="btn" onclick="addCards()">导入卡密</button></div>'
+  + '<div class="pg-card"><h3>卡密明细</h3><div id="cardList"></div></div>';
+  renderCardList();
+}
+function renderCardList(){
+  var box = el("cardList"); if(!box) return;
+  var list = (data.cards || []).slice().reverse().slice(0, 200);
+  if(!list.length){ box.innerHTML = '<div class="empty">还没有卡密</div>'; return; }
+  var html = "";
+  list.forEach(function(c){
+    html += '<div class="list-item"><div class="li-top"><b>' + esc(c.code) + '</b>'
+      + (c.sold ? '<span class="pill mid">已售 ' + esc(c.account || "") + '</span>' : '<span class="pill ok">可用</span>') + '</div>'
+      + '<div class="li-meta">' + esc(planName(c.plan)) + ' · ' + (Number(c.days) > 0 ? c.days + " 天" : "永久")
+      + (c.sold && c.soldAt ? ' · ' + fmtDate(c.soldAt) : "") + '</div>'
+      + '<div class="li-btns">' + (c.sold ? '<button class="mini danger" onclick="delCard(\'' + esc(c.code) + '\')">删除</button>' : '<button class="mini danger" onclick="delCard(\'' + esc(c.code) + '\')">删除</button>') + '</div></div>';
+  });
+  box.innerHTML = html;
+}
+function addCards(){
+  var lines = (el("cardIn").value || "").split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+  if(!lines.length){ alert("先粘贴卡密"); return; }
+  var plan = el("cardPlan").value, days = parseInt(el("cardDays").value, 10);
+  var dup = 0;
+  lines.forEach(function(code){
+    if((data.cards || []).some(function(c){ return String(c.code).toUpperCase() === code.toUpperCase(); })){ dup++; return; }
+    data.cards.push({ code: code, plan: plan, days: isNaN(days) ? (planOf(plan) ? planOf(plan).days : 30) : days, sold: false, account: "", soldAt: 0 });
+  });
+  pushAndTo("已导入 " + (lines.length - dup) + " 张" + (dup ? "（跳过重复 " + dup + " 张）" : ""), function(){ admOpen("A3"); });
+}
+function delCard(code){
+  if(!confirm("删除卡密 " + code + "？已售的删除后客户将查不到托管")) return;
+  data.cards = data.cards.filter(function(c){ return String(c.code) !== code; });
+  pushAndTo("已删除", function(){ admOpen("A3"); });
+}
+
+function admOrders(b){
+  var list = (data.orders || []).slice().reverse();
+  var html = '<div class="pg-card"><h3>待确认 ' + list.filter(function(o){ return o.status === "pending"; }).length + ' 笔</h3>';
+  if(!list.length) html += '<div class="empty">还没有订单</div>';
+  list.slice(0, 100).forEach(function(o, idx){
+    var realIdx = (data.orders.length - 1) - idx;
+    var pill = o.status === "done" ? '<span class="pill ok">已发卡</span>' : (o.status === "cancel" ? '<span class="pill bad">已取消</span>' : '<span class="pill warn">待确认</span>');
+    html += '<div class="list-item"><div class="li-top"><b>' + esc(o.no) + '</b>' + pill + '</div>'
+      + '<div class="li-meta">' + esc(o.planName || planName(o.plan)) + ' · ' + money(o.price) + ' · QQ ' + esc(o.qq) + '<br>'
+      + fmtDate(o.time) + (o.card ? '<br>卡密：<b>' + esc(o.card) + '</b>' : '') + '</div>';
+    if(o.status === "pending"){
+      html += '<div class="li-btns"><button class="mini solid" onclick="approveOrder(' + realIdx + ')">确认收款并发卡</button>'
+        + '<button class="mini danger" onclick="cancelOrder(' + realIdx + ')">取消</button></div>';
+    }
+    html += '</div>';
+  });
+  html += '</div>';
+  b.innerHTML = html;
+}
+function approveOrder(i){
+  var o = data.orders[i];
+  if(!o) return;
+  cloudPull().then(function(fresh){
+    mergeKeys(fresh);
+    var plan = planOf(o.plan);
+    var free = (data.cards || []).filter(function(c){ return !c.sold && (c.plan === o.plan || (!c.plan && !o.plan)); })[0]
+      || (data.cards || []).filter(function(c){ return !c.sold; })[0];
+    if(!free){ alert("卡密池没有可用卡了，先去卡密池导入"); return; }
+    free.sold = true; free.account = o.qq; free.soldAt = Date.now();
+    var days = Number(free.days || (plan ? plan.days : 30));
+    var now = Date.now();
+    data.hosts.push({ code: free.code, qq: o.qq, plan: o.plan, planName: o.planName || (plan ? plan.name : ""),
+      days: days, startAt: now, soldAt: now, expireAt: days > 0 ? now + days * DAY : 0, status: "running", lastBeat: 0, note: "" });
+    o.status = "done"; o.card = free.code;
+    pushAndTo("已发卡：" + free.code, function(){ admOpen("A4"); });
+  });
+}
+function cancelOrder(i){
+  if(!confirm("取消这笔订单？")) return;
+  data.orders[i].status = "cancel";
+  pushAndTo("订单已取消", function(){ admOpen("A4"); });
+}
+
+function admHosts(b){
+  var hosts = (data.hosts || []).slice();
+  var okN = hosts.filter(function(h){ return hostState(h).cls === "ok"; }).length;
+  var warnN = hosts.filter(function(h){ return hostState(h).cls === "warn"; }).length;
+  var badN = hosts.filter(function(h){ return hostState(h).cls === "bad"; }).length;
+  b.innerHTML = '<div class="pg-card"><h3>托管台账</h3><div class="tip">共 ' + hosts.length + ' 条 · 正常 ' + okN + ' · 快到期 ' + warnN + ' · 已到期/停用 ' + badN + '</div></div>'
+  + '<div class="pg-card"><h3>全部记录</h3><div id="hostList"></div></div>';
+  var box = el("hostList");
+  if(!hosts.length){ box.innerHTML = '<div class="empty">还没有客户激活卡密</div>'; return; }
+  hosts.sort(function(a, b){ return (hostExpire(a).ts || 9e15) - (hostExpire(b).ts || 9e15); });
+  var html = "";
+  hosts.forEach(function(h){
+    var st = hostState(h), e = hostExpire(h);
+    var online = h.status === "running" && (Date.now() - Number(h.lastBeat || 0) < 180000);
+    html += '<div class="list-item"><div class="li-top"><b>' + esc(h.qq) + '</b><span class="pill ' + st.cls + '">' + st.txt + '</span></div>'
+      + '<div class="li-meta">' + esc(h.planName || planName(h.plan)) + ' · 到期 ' + (e.forever ? "永久" : fmtDate(e.ts)) + ' · 剩 ' + st.left
+      + '<br>' + (online ? "🟢 在线挂机" : "⚪ 离线/未接管") + ' · 卡密 ' + esc(h.code) + '</div>'
+      + '<div class="li-btns"><button class="mini" onclick="hRenew(\'' + esc(h.code) + '\')">续费</button>'
+      + '<button class="mini" onclick="hSetExp(\'' + esc(h.code) + '\')">改到期</button>'
+      + '<button class="mini" onclick="hToggle(\'' + esc(h.code) + '\')">' + (h.status === "disabled" ? "恢复" : "停用") + '</button>'
+      + '<button class="mini danger" onclick="hDel(\'' + esc(h.code) + '\')">解绑</button></div></div>';
+  });
+  box.innerHTML = html;
+}
+function findHost(code){ return (data.hosts || []).filter(function(h){ return String(h.code) === String(code); })[0]; }
+function hRenew(code){
+  var h = findHost(code); if(!h) return;
+  if(Number(h.days || 0) <= 0){ alert("永久卡不用续费"); return; }
+  var n = prompt("续多少天？（月卡 30 / 季卡 90 / 年卡 365）", 30);
+  if(n === null) return; n = parseInt(n, 10);
+  if(isNaN(n) || n <= 0){ alert("填正整数"); return; }
+  mutate(function(dd){
+    var t = dd.hosts.filter(function(x){ return String(x.code) === String(code); })[0];
+    if(!t) return { err: "记录不存在" };
+    var base = Number(t.expireAt || 0) > 0 ? Number(t.expireAt) : (Number(t.startAt || Date.now()) + Number(t.days || 0) * DAY);
+    if(base < Date.now()) base = Date.now();
+    t.expireAt = base + n * DAY;
+    return { ok: true };
+  }).then(function(){ alert("✅ 已续 " + n + " 天"); admOpen("A5"); })
+    .catch(function(e){ alert("失败：" + e.message); });
+}
+function hSetExp(code){
+  var h = findHost(code); if(!h) return;
+  var e = hostExpire(h);
+  var v = prompt("新的到期日期（2026-12-31）", e.forever ? "" : new Date(e.ts).toISOString().slice(0, 10));
+  if(!v || !v.trim()) return;
+  var ts = Date.parse(v.trim().replace(/-/g, "/") + " 23:59:59");
+  if(isNaN(ts)){ alert("日期格式不对"); return; }
+  mutate(function(dd){
+    var t = dd.hosts.filter(function(x){ return String(x.code) === String(code); })[0];
+    if(!t) return { err: "记录不存在" };
+    t.expireAt = ts; return { ok: true };
+  }).then(function(){ alert("✅ 到期已改"); admOpen("A5"); })
+    .catch(function(e2){ alert("失败：" + e2.message); });
+}
+function hToggle(code){
+  mutate(function(dd){
+    var t = dd.hosts.filter(function(x){ return String(x.code) === String(code); })[0];
+    if(!t) return { err: "记录不存在" };
+    t.status = (t.status === "disabled" ? "running" : "disabled");
+    return { ok: true };
+  }).then(function(){ admOpen("A5"); }).catch(function(e){ alert("失败：" + e.message); });
+}
+function hDel(code){
+  if(!confirm("解绑后这条托管记录会被删除，客户查不到。继续？")) return;
+  mutate(function(dd){
+    dd.hosts = dd.hosts.filter(function(x){ return String(x.code) !== String(code); });
+    return { ok: true };
+  }).then(function(){ admOpen("A5"); }).catch(function(e){ alert("失败：" + e.message); });
+}
+
+function admPay(b){
+  var on = !!(data.pay && data.pay.on);
+  b.innerHTML = '<div class="pg-card"><h3>收款码</h3>'
+  + '<div class="sw"><input type="checkbox" id="payOn" ' + (on ? "checked" : "") + '><label for="payOn">开启「扫码付款」</label></div>'
+  + '<div class="lbl">二维码图片链接（一行一张，可多张）</div>'
+  + '<textarea class="inp" id="payQr" placeholder="https://...">' + esc((data.pay && data.pay.qrImgs || []).join("\n")) + '</textarea>'
+  + '<div class="lbl">付款提示（可空）</div><input class="inp" id="payTip" value="' + esc((data.pay && data.pay.tip) || "") + '">'
+  + '<div id="payPrev" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;"></div>'
+  + '<button class="btn" onclick="savePay()">保存收款设置</button></div>';
+  renderPayPrev();
+  if(el("payQr")) el("payQr").oninput = renderPayPrev;
+}
+function renderPayPrev(){
+  var box = el("payPrev"); if(!box) return;
+  var urls = (el("payQr").value || "").split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+  box.innerHTML = urls.map(function(u){ return '<img src="' + esc(u) + '" style="width:120px;border-radius:10px;border:1px solid #f2e9d8;">'; }).join("");
+}
+function savePay(){
+  var urls = (el("payQr").value || "").split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+  data.pay = { on: !!el("payOn").checked, qrImgs: urls, tip: el("payTip").value.trim() };
+  pushAndTo("收款设置已保存");
+}
+
+function admPwd(b){
+  b.innerHTML = '<div class="pg-card"><h3>管理密码</h3>'
+  + '<div class="lbl">新管理密码</div><input class="inp" id="np1" type="password" placeholder="留空不改">'
+  + '<div class="lbl">再输一次</div><input class="inp" id="np2" type="password">'
+  + '<div class="lbl">客户密码（普通密码）</div><input class="inp" id="np3" value="' + esc(data.userPwd || "123456") + '">'
+  + '<div class="msg" id="npMsg"></div>'
+  + '<button class="btn" onclick="savePwd()">保存密码</button></div>';
+}
+function savePwd(){
+  var a = el("np1").value, c = el("np2").value, u = el("np3").value.trim();
+  if(a || c){
+    if(a !== c){ el("npMsg").textContent = "两次不一致"; return; }
+    if(a.length < 4){ el("npMsg").textContent = "至少 4 位"; return; }
+    data.admPwd = a;
+  }
+  if(u) data.userPwd = u;
+  pushAndTo("密码已保存", function(){ admOpen("A7"); });
+}
+
+/* ================= 保存 ================= */
+function pushAndTo(msg, after){
+  cloudPush(data).then(function(res){
+    if(!res.ok) throw new Error("云端 " + res.status);
+    DIRTY = false;
+    alert("✅ " + msg);
+    renderAll();
+    if(after) after();
+  }).catch(function(e){ alert("保存失败：" + e.message); });
+}
+function saveAll(){ pushAndTo("已上线，客户刷新就能看到"); }
+function exportJson(){
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "代挂站备份_" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+}
+
+/* ================= 交互 ================= */
+el("switchBtn").onclick = function(){
+  if(el("viewAdmin").classList.contains("show")){ setTab("home"); }
+  else { setTab("admin"); }
+};
+el("dlgMask").onclick = function(e){ if(e.target === this) closeDlg(); };
+boot();
+</script>
+</body>
+</html>
