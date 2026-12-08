@@ -275,6 +275,39 @@
   </div>
 
   <!-- 套餐 -->
+  <!-- QQ 管理 -->
+  <div class="view" id="viewQQ">
+    <div class="pg-card" style="padding:12px 14px;">
+      <h3>🐧 我的 QQ</h3>
+      <div class="tip" id="qqCount">已添加 0 个 · 点右上角加号继续添加</div>
+    </div>
+    <div id="qqList" style="display:flex;flex-direction:column;gap:9px;"></div>
+    <button class="btn" id="qqAddBtn" onclick="openActivate()">＋ 添加QQ</button>
+  </div>
+
+  <!-- 秒赞 -->
+  <div class="view" id="viewZan">
+    <div class="pg-card" style="padding:12px 14px;">
+      <h3>⚡ 秒赞功能</h3>
+      <div class="tip">选一个功能点进去，输入 QQ 号即可给对应账号点赞（演示版可直接体验）。</div>
+    </div>
+    <div class="grid-nav">
+      <div class="gi" onclick="zanTip('名片赞')"><div class="gic">👍</div><span>名片赞</span></div>
+      <div class="gi" onclick="zanTip('空间赞')"><div class="gic">🌼</div><span>空间赞</span></div>
+      <div class="gi" onclick="zanTip('说说赞')"><div class="gic">💬</div><span>说说赞</span></div>
+      <div class="gi" onclick="zanTip('等级加速')"><div class="gic">🚀</div><span>等级加速</span></div>
+      <div class="gi" onclick="zanTip('好友添加')"><div class="gic">👥</div><span>加好友</span></div>
+      <div class="gi" onclick="zanTip('清理僵尸粉')"><div class="gic">🧹</div><span>清僵尸粉</span></div>
+    </div>
+    <div class="pg-card">
+      <h3>⚡ 秒赞说明</h3>
+      <div class="feat">
+        <div class="feat-row"><div class="fi">1</div><div><b>先在「QQ」里添加账号</b><p>添加后系统会用该账号执行点赞，不需要你手动操作。</p></div></div>
+        <div class="feat-row"><div class="fi">2</div><div><b>秒赞走挂机节点</b><p>账号在线时自动执行，离线会排队等重登。</p></div></div>
+      </div>
+    </div>
+  </div>
+
   <div class="view" id="viewPlan">
     <div class="pg-card" style="padding:12px 14px;">
       <h3>💰 套餐价格</h3>
@@ -349,8 +382,10 @@
   </div>
 
   <nav class="bottom-nav" id="bottomNav">
-    <div class="nav-item on" data-tab="home" onclick="setTab('home')"><i>🏠</i><span>介绍</span></div>
-    <div class="nav-item" data-tab="plan" onclick="setTab('plan')"><i>🛒</i><span>套餐</span></div>
+    <div class="nav-item on" data-tab="home" onclick="setTab('home')"><i>🏠</i><span>首页</span></div>
+    <div class="nav-item" data-tab="qq" onclick="setTab('qq')"><i>🐧</i><span>QQ</span></div>
+    <div class="nav-item" data-tab="zan" onclick="setTab('zan')"><i>⚡</i><span>秒赞</span></div>
+    <div class="nav-item" data-tab="plan" onclick="setTab('plan')"><i>🛍️</i><span>商城</span></div>
     <div class="nav-item" data-tab="me" onclick="setTab('me')"><i>👤</i><span>我的</span></div>
   </nav>
 </div>
@@ -485,7 +520,7 @@ function hostState(h){
 
 /* ================= 渲染：前台 ================= */
 function renderAll(){
-  renderHome(); renderPlans(); renderMe();
+  renderHome(); renderPlans(); renderMe(); renderQQ();
 }
 function renderHome(){
   el("topTitle").textContent = data.title || "课本代挂";
@@ -555,10 +590,78 @@ function openNodes(){
   showDlg("🖧 节点状态", html);
 }
 
+
+/* ================= QQ 管理页 ================= */
+function qqHosts(){
+  return (data.hosts || []).concat(DEMO_HOSTS).filter(function(h){ return h.status !== "expired"; });
+}
+function renderQQ(){
+  var box = el("qqList"); if(!box) return;
+  var list = qqHosts();
+  el("qqCount").textContent = list.length ? ("已添加 " + list.length + " 个 · 点下面按钮继续添加") : "还没添加 QQ，点下面的按钮添加第一个";
+  if(el("qqAddBtn")) el("qqAddBtn").style.display = list.length ? "block" : "none";
+  if(!list.length){
+    box.innerHTML = '<div style="background:#f5faff;border:1px dashed #b9d8ff;border-radius:18px;padding:26px 16px;text-align:center;">'
+      + '<div style="font-size:34px;line-height:1;">🐧</div>'
+      + '<div style="font-size:14.5px;font-weight:800;color:#152238;margin-top:10px;">还没有添加 QQ</div>'
+      + '<div style="font-size:12px;color:#7b8ca3;margin-top:6px;line-height:1.7;">添加 QQ 后就能托管挂机、做秒赞<br>整个流程不用你手动操作</div>'
+      + '<button class="btn" style="margin-top:14px;max-width:190px;margin-left:auto;margin-right:auto;" onclick="openActivate()">＋ 添加QQ</button>'
+      + '</div>';
+    return;
+  }
+  var html = "";
+  list.forEach(function(h, i){
+    var live = h.status === "running" && (Date.now() - Number(h.lastBeat || 0) < 180000);
+    var st = h.status === "disabled" ? '<span class="pill bad">已停用</span>'
+      : (live ? '<span class="pill ok">在线挂机</span>' : '<span class="pill warn">等待上线</span>');
+    html += '<div class="list-item" style="background:#fff;border:1px solid #e6eefb;border-radius:18px;padding:13px 14px;">'
+      + '<div style="display:flex;align-items:center;gap:10px;">'
+      + '<div style="width:38px;height:38px;border-radius:12px;background:#eaf4ff;display:flex;align-items:center;justify-content:center;font-size:19px;">🐧</div>'
+      + '<div style="flex:1;min-width:0;"><div style="font-size:14.5px;font-weight:800;color:#152238;">' + esc(h.qq) + '</div>'
+      + '<div style="font-size:11.5px;color:#7b8ca3;margin-top:2px;">' + esc(h.planName || "卡密") + ' · ' + (hostExpire(h).forever ? "永久" : fmtDate(hostExpire(h).ts)) + '</div></div>'
+      + st + '</div>'
+      + '<div style="display:flex;gap:8px;margin-top:11px;">'
+      + '<button class="btn ghost" style="flex:1;margin:0;padding:9px 0;font-size:12.5px;" onclick="qqToggle(' + i + ')">' + (h.status === "disabled" ? "启用挂机" : "暂停挂机") + '</button>'
+      + '<button class="btn" style="flex:1;margin:0;padding:9px 0;font-size:12.5px;" onclick="qqDetail(' + i + ')">查看详情</button>'
+      + '</div></div>';
+  });
+  box.innerHTML = html;
+}
+function qqToggle(i){
+  var list = qqHosts(), h = list[i]; if(!h) return;
+  if(h.demo){
+    h.status = (h.status === "disabled" ? "running" : "disabled");
+    if(h.status === "running") h.lastBeat = Date.now();
+    renderAll(); return;
+  }
+  hToggle(h.code);
+}
+function qqDetail(i){
+  var h = qqHosts()[i]; if(!h) return;
+  var e = hostExpire(h), st = hostState(h);
+  var live = h.status === "running" && (Date.now() - Number(h.lastBeat || 0) < 180000);
+  showDlg("🐧 QQ 详情",
+    '<div class="res-card">'
+    + '<div class="res-row"><span>QQ 号</span><b>' + esc(h.qq) + '</b></div>'
+    + '<div class="res-row"><span>卡密</span><b style="font-size:12px;">' + esc(h.code) + '</b></div>'
+    + '<div class="res-row"><span>套餐</span><b>' + esc(h.planName || planName(h.plan)) + '</b></div>'
+    + '<div class="res-row"><span>到期时间</span><b>' + (e.forever ? "永久" : fmtDate(e.ts)) + '</b></div>'
+    + '<div class="res-row"><span>所在节点</span><b>' + esc(nodeName(h.node)) + '</b></div>'
+    + '<div class="res-row"><span>挂机状态</span><b>' + (live ? "在线挂机中" : (h.status === "disabled" ? "已停用" : "离线（等待重登）")) + '</b></div>'
+    + '<div class="res-row"><span>到期状态</span><b><span class="pill ' + st.cls + '">' + st.txt + '</span></b></div>'
+    + '</div>'
+    + '<button class="btn ghost" style="margin-top:12px;" onclick="closeDlg()">关闭</button>');
+}
+function zanTip(name){
+  showDlg("⚡ " + name,
+    '<div class="tip">演示版：先在「QQ」里添加账号，' + name + ' 会用该账号自动执行。<br>真实环境下任务由挂机节点排队执行。</div>'
+    + '<button class="btn" style="margin-top:12px;" onclick="closeDlg();setTab(\'qq\')">去添加 QQ</button>');
+}
+
 /* ================= 视图切换 ================= */
 function setTab(t){
-  ["viewHome","viewPlan","viewMe","viewAdmin"].forEach(function(v){ var e = el(v); if(e) e.classList.remove("show"); });
-  el("view" + {home:"Home",plan:"Plan",me:"Me",admin:"Admin"}[t]).classList.add("show");
+  ["viewHome","viewQQ","viewZan","viewPlan","viewMe","viewAdmin"].forEach(function(v){ var e = el(v); if(e) e.classList.remove("show"); });
+  el("view" + {home:"Home",qq:"QQ",zan:"Zan",plan:"Plan",me:"Me",admin:"Admin"}[t]).classList.add("show");
   [].forEach.call(el("bottomNav").querySelectorAll(".nav-item"), function(n){ n.classList.remove("on"); });
   var nav = el("bottomNav").querySelector('[data-tab="' + t + '"]');
   if(nav) nav.classList.add("on");
