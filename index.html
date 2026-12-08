@@ -6,15 +6,15 @@
 <title>课本代挂</title>
 <style>
   :root{
-    --bg:#eff6ff; --card:#ffffff; --line:#dbe9fb; --text:#152238; --muted:#7b8ca3;
+    --bg:#faf6ec; --card:#fffdf7; --line:#efe4cf; --text:#2b2622; --muted:#8a7f6c;
     --accent:#1f8cff; --accent-2:#1a7ad6; --mint:#2f9cff; --radius:22px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0;}
   body{font-family:"PingFang SC","HarmonyOS Sans","Microsoft YaHei",system-ui,sans-serif;
-    background:linear-gradient(170deg,#f7fbff,#eef6ff 45%,#eaf2ff 100%);color:var(--text);
+    background:linear-gradient(170deg,#fdfaf3,#f8f1e3 45%,#f1e7d5 100%);color:var(--text);
     display:flex;justify-content:center;padding:10px;}
-  .phone{width:100%;max-width:390px;min-height:calc(100vh - 20px);background:rgba(255,255,255,.55);
-    border:1px solid #dbe9fb;border-radius:26px;box-shadow:0 22px 55px rgba(140,110,60,.14);
+  .phone{width:100%;max-width:390px;height:calc(100vh - 20px);height:calc(100dvh - 20px);background:rgba(255,253,247,.72);
+    border:1px solid #efe4cf;border-radius:26px;box-shadow:0 22px 55px rgba(140,110,60,.14);
     overflow:hidden;display:flex;flex-direction:column;position:relative;
     -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
   /* 顶栏 */
@@ -31,8 +31,9 @@
   /* 视图 */
   .view{display:none;flex-direction:column;gap:12px;padding:4px 14px 14px;overflow-y:auto;flex:1;}
   .view.show{display:flex;}
-  .pg-card{background:rgba(255,255,255,.86);border:1px solid #e3edfb;border-radius:20px;
+  .pg-card{background:rgba(255,253,247,.92);border:1px solid #f0e6d2;border-radius:20px;
     padding:14px;box-shadow:0 8px 22px rgba(150,120,70,.08);}
+  .view > *{flex-shrink:0;}
   .pg-card h3{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
   .tip{font-size:12px;color:var(--muted);line-height:1.7;}
 
@@ -106,8 +107,8 @@
   .me-row .st{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:3px;}
 
   /* 底部导航 */
-  .bottom-nav{flex-shrink:0;display:flex;padding:7px 12px calc(7px + env(safe-area-inset-bottom));
-    background:rgba(255,253,247,.96);border-top:1px solid #dbe9fb;
+  .bottom-nav{position:relative;z-index:30;flex-shrink:0;display:flex;padding:7px 12px calc(7px + env(safe-area-inset-bottom));
+    background:rgba(255,253,247,.97);border-top:1px solid #efe4cf;
     box-shadow:0 -6px 18px rgba(120,95,40,.07);}
   .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;
     border-radius:13px;font-size:11.5px;color:#8296ad;cursor:pointer;transition:background .2s,color .2s;}
@@ -124,6 +125,16 @@
   @keyframes pop{0%{opacity:0;transform:translateY(16px) scale(.94);}60%{transform:translateY(-2px) scale(1.01);}100%{opacity:1;transform:none;}}
   .dialog h3{font-size:15px;font-weight:800;text-align:center;margin-bottom:12px;}
   .dlg-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  /* 折叠选择器 */
+  .pick{display:flex;align-items:center;gap:8px;padding:11px 13px;border:1px solid #e8dcc5;border-radius:13px;
+    background:#fffaf0;font-size:12.5px;color:#6b6154;cursor:pointer;margin-bottom:9px;}
+  .pick b{margin-left:auto;font-size:13px;font-weight:800;color:#1a7ad6;}
+  .pick em{font-style:normal;color:#b8a98d;font-size:15px;}
+  .pickbox{border:1px solid #e8dcc5;border-radius:13px;background:#fffdf7;margin:-4px 0 9px;
+    max-height:186px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .opt{display:block;width:100%;text-align:left;padding:11px 13px;font-size:12.5px;font-family:inherit;
+    border:none;border-bottom:1px dashed #f0e6d2;background:transparent;color:#3c342a;}
+  .opt.on{background:#eaf4ff;color:#1a7ad6;font-weight:700;}
   .inp{width:100%;height:44px;border:1px solid #dfeafa;border-radius:13px;padding:0 12px;
     font-size:14px;background:#fff;margin-bottom:9px;outline:none;}
   .inp:focus{border-color:#8fc4ff;}
@@ -690,35 +701,54 @@ function showDlg(title, html){
 function closeDlg(){ el("dlgMask").classList.remove("show"); }
 
 /* ================= 添加 QQ ================= */
-var AC_TYPE = "QQ代挂", DEVICES = ["手机（安卓）","手机（iOS）","iPad","手表","电脑","人工手搓"];
-function acDevVal(){ var e = el("acDev"); return e ? e.value : "手机（安卓）"; }
+var AC_TYPE = "QQ代挂", AC_DEV = "手机（安卓）", AC_NODE = "";
+var DEVICES = ["手机（安卓）","手机（iOS）","iPad","手表","电脑","人工手搓"];
+function acDevVal(){ return AC_DEV; }
 function acNodeId(){
-  var e = el("acNode"); var v = e ? e.value : "";
-  if(v) return v;
+  if(AC_NODE) return AC_NODE;
   return allocNode() || ((data && data.nodes && data.nodes[0]) ? data.nodes[0].id : "n1");
 }
-function acSetType(t){
-  AC_TYPE = t;
-  [].forEach.call(el("acType").querySelectorAll("button"), function(b){
-    b.className = (b.getAttribute("data-t") === t) ? "on" : "";
+function pkClose(id){ var b = el(id); if(b) b.style.display = "none"; }
+function pkToggle(id){
+  var b = el(id); if(!b) return;
+  b.style.display = (b.style.display === "block") ? "none" : "block";
+}
+function pkMark(){
+  [].forEach.call(document.querySelectorAll(".opt"), function(b){
+    var k = b.getAttribute("data-k"), v = b.getAttribute("data-v");
+    var hit = (k === "type" && v === AC_TYPE) || (k === "dev" && v === AC_DEV) || (k === "node" && v === AC_NODE);
+    b.className = "opt" + (hit ? " on" : "");
   });
 }
+function pkSet(kind, v, label){
+  if(kind === "type"){ AC_TYPE = v; var e1 = el("pkTypeVal"); if(e1) e1.textContent = label || v; pkClose("pkType"); }
+  if(kind === "dev"){ AC_DEV = v; var e2 = el("pkDevVal"); if(e2) e2.textContent = label || v; pkClose("pkDev"); }
+  if(kind === "node"){ AC_NODE = v; var e3 = el("pkNodeVal"); if(e3) e3.textContent = label || "自动分配"; pkClose("pkNode"); }
+  pkMark();
+}
 function openActivate(){
-  AC_TYPE = "QQ代挂";
+  AC_TYPE = "QQ代挂"; AC_DEV = "手机（安卓）"; AC_NODE = "";
   var nodes = (data && data.nodes) || [];
-  var nodeOpts = '<option value="">自动分配（按负载）</option>'
-    + nodes.filter(function(n){ return n.status !== "off"; })
-        .map(function(n){ return '<option value="' + n.id + '">' + esc(n.region || n.name) + '</option>'; }).join("");
-  var devOpts = DEVICES.map(function(d){ return '<option value="' + d + '">' + d + '</option>'; }).join("");
-  var types = ["QQ代挂","QQ云端","QQ代挂+云端"].map(function(t){
-    return '<button type="button" data-t="' + t + '" class="' + (t === AC_TYPE ? "on" : "") + '" onclick="acSetType(\'' + t + '\')">' + t + '</button>';
+  var nodeBtns = '<button type="button" class="opt" data-k="node" data-v="" onclick="pkSet(\'node\',\'\',\'自动分配（按负载）\')">自动分配（按负载）</button>'
+    + nodes.filter(function(n){ return n.status !== "off"; }).map(function(n){
+        return '<button type="button" class="opt" data-k="node" data-v="' + n.id + '" onclick="pkSet(\'node\',\'' + n.id + '\',\'' + esc(n.region || n.name) + '\')">' + esc(n.region || n.name) + '节点 · ' + String(n.id).toUpperCase() + '</button>';
+      }).join("");
+  var devBtns = DEVICES.map(function(d){
+    return '<button type="button" class="opt" data-k="dev" data-v="' + d + '" onclick="pkSet(\'dev\',\'' + d + '\')">' + d + '</button>';
+  }).join("");
+  var typeBtns = ["QQ代挂","QQ云端","QQ代挂+云端"].map(function(t){
+    return '<button type="button" class="opt" data-k="type" data-v="' + t + '" onclick="pkSet(\'type\',\'' + t + '\')">' + t + '</button>';
   }).join("");
   showDlg("🐧 添加 QQ",
     '<div class="lbl">你的 QQ 号</div><input class="inp" id="acQQ" placeholder="填要托管挂机的 QQ 号" inputmode="numeric">'
   + '<div class="lbl">卡密（通用卡密 12345 = 永久）</div><input class="inp" id="acCode" placeholder="粘贴购买的卡密，或填 12345" autocomplete="off">'
-  + '<div class="lbl">服务类型</div><div class="seg" id="acType">' + types + '</div>'
-  + '<div class="lbl">设备类型</div><select class="inp" id="acDev">' + devOpts + '</select>'
-  + '<div class="lbl">挂机节点（中国 31 个省份）</div><select class="inp" id="acNode">' + nodeOpts + '</select>'
+  + '<div class="lbl">服务类型</div>'
+  + '<div class="pick" onclick="pkToggle(\'pkType\')"><span>服务类型</span><b id="pkTypeVal">QQ代挂</b><em>▾</em></div>'
+  + '<div class="pickbox" id="pkType" style="display:none;">' + typeBtns + '</div>'
+  + '<div class="pick" onclick="pkToggle(\'pkDev\')"><span>登录设备</span><b id="pkDevVal">手机（安卓）</b><em>▾</em></div>'
+  + '<div class="pickbox" id="pkDev" style="display:none;">' + devBtns + '</div>'
+  + '<div class="pick" onclick="pkToggle(\'pkNode\')"><span>挂机省份节点</span><b id="pkNodeVal">自动分配</b><em>▾</em></div>'
+  + '<div class="pickbox" id="pkNode" style="display:none;">' + nodeBtns + '</div>'
   + '<div class="msg" id="acMsg"></div>'
   + '<div class="tip" style="margin-top:2px;">演示版：号码和卡密随便填都能添加成功</div>'
   + '<button class="btn" onclick="doActivate()">添加并开始挂机</button>');
